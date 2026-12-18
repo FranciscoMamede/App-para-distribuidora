@@ -2,7 +2,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.Region?>
 <StackPane xmlns:fx="http://javafx.com/fxml/1" alignment="BOTTOM_LEFT" mouseTransparent="true"
-           minHeight="34" prefHeight="34" maxHeight="34">
+           minHeight="36" prefHeight="36" maxHeight="36">
     <Region styleClass="onda-amarela"/>
-    <Region styleClass="onda-azul" maxHeight="18"/>
+    <Region styleClass="onda-azul" minHeight="23" prefHeight="23" maxHeight="23"/>
 </StackPane>

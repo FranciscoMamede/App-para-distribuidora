@@ -16,6 +16,7 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -50,13 +51,47 @@ public class TelaVendasController implements Initializable {
     }
 
 
+    private Integer produtoSelecionado;
+
+    private void selecionar(Produto produto, HBox linha) {
+        produtoSelecionado = produto.getId();
+        containerLinhasProdutos.getChildren().forEach(n -> n.getStyleClass().remove("selecionada"));
+        linha.getStyleClass().add("selecionada");
+    }
+
+    @FXML private void editar() {
+        Produto produto = listaProdutos.stream().filter(p -> Integer.valueOf(p.getId()).equals(produtoSelecionado))
+                .findFirst().orElse(null);
+        if (produto == null) {
+            List<String> nomes = new ArrayList<>();
+            listaProdutos.forEach(p -> nomes.add(p.getNome()));
+            if (nomes.isEmpty()) {
+                TelaInicialController.erro(new IllegalArgumentException("Adicione um produto antes de editar."));
+                return;
+            }
+            ChoiceDialog<String> escolha = new ChoiceDialog<>(nomes.get(0), nomes);
+            escolha.setTitle("Editar produto");
+            escolha.setHeaderText("Escolha o produto que deseja editar");
+            var resposta = escolha.showAndWait();
+            if (resposta.isEmpty()) return;
+            produto = listaProdutos.get(nomes.indexOf(resposta.get()));
+        }
+        abrirFormulario(produto);
+    }
+
     @FXML private void adicionar() {
-        if (!FormularioProduto.abrir(null,false)) return;
+        abrirFormulario(null);
+    }
+
+    private void abrirFormulario(Produto produto) {
+        if (!FormularioProduto.abrir(produto, false)) return;
+        if (produto != null) produtoSelecionado = produto.getId();
         Map<Integer,String> valores = new HashMap<>();
         mapaCamposQuantidade.forEach((id,campo)->valores.put(id,campo.getText()));
         carregarProdutosDoBanco();
         renderizarLinhasRomaneio();
         mapaCamposQuantidade.forEach((id,campo)->campo.setText(valores.getOrDefault(id,"")));
+        atualizarValoresLinha();
     }
 
     private void carregarProdutosDoBanco() {
@@ -66,6 +101,8 @@ public class TelaVendasController implements Initializable {
     }
 
     private void renderizarLinhasRomaneio() {
+        mapaCamposQuantidade.clear();
+        mapaLabelsSubtotal.clear();
         containerLinhasProdutos.getChildren().clear();
         boolean alternarCor = false;
 
@@ -112,6 +149,12 @@ public class TelaVendasController implements Initializable {
             mapaLabelsSubtotal.put(produto.getId(), lblSubtotal);
 
             linha.getChildren().addAll(lblNome, lblPrecoUnit, boxQtd, lblSubtotal);
+            linha.setOnMouseClicked(event -> selecionar(produto, linha));
+            txtQtd.focusedProperty().addListener((obs, antes, foco) -> {
+                if (foco) selecionar(produto, linha);
+            });
+            if (Integer.valueOf(produto.getId()).equals(produtoSelecionado))
+                linha.getStyleClass().add("selecionada");
             containerLinhasProdutos.getChildren().add(linha);
         }
     }

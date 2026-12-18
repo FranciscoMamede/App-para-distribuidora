@@ -4,9 +4,11 @@
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaVendasController" styleClass="aba">
     <Region styleClass="faixa" mouseTransparent="true"/>
     <VBox styleClass="pagina" spacing="16" VBox.vgrow="ALWAYS">
-        <HBox alignment="CENTER_LEFT">
+        <HBox alignment="CENTER_LEFT" spacing="10">
             <Label text="Romaneio de compra" styleClass="cabecalho"/>
-            <Region HBox.hgrow="ALWAYS"/><Button text="Adicionar produto" onAction="#adicionar"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Editar produto" onAction="#editar"/>
+            <Button text="Adicionar produto" onAction="#adicionar"/>
         </HBox>
         <VBox styleClass="moldura" VBox.vgrow="ALWAYS">
             <HBox styleClass="colunas">

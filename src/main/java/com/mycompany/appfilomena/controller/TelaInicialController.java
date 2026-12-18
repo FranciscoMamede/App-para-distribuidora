@@ -22,17 +22,6 @@ public class TelaInicialController {
         String destino=(String)b.getUserData();
         if ("sair".equals(destino)) {
             if (confirmar("Sair do AppFilomena?")) javafx.application.Platform.exit();
-        } else if ("config".equals(destino)) {
-            try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement()) {
-                TextInputDialog d=new TextInputDialog(Estoque.quantidade(limite()));
-                d.setTitle("Configurações");
-                d.setHeaderText("Avisar quando o estoque for igual ou inferior a");
-                var resposta=d.showAndWait();
-                if (resposta.isPresent()) {
-                    s.executeUpdate("UPDATE preferencias SET limite="+Estoque.numero(resposta.get(),3)+" WHERE id=1");
-                    if (mainContentArea.lookup("#tabela")!=null) carregarPagina("TelaEstoque");
-                }
-            } catch (Exception ex) { erro(ex); }
         } else carregarPagina(destino);
     }
 

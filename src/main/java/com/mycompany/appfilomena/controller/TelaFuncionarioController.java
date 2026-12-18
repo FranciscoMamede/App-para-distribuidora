@@ -43,6 +43,10 @@ public class TelaFuncionarioController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        resumoController.aoExcluir(nome -> {
+            nomes.remove(nome);
+            if (nome.equalsIgnoreCase(txtNomeVendedor.getText().strip())) txtNomeVendedor.clear();
+        });
         abaResumo.setOnSelectionChanged(event -> {
             if (abaResumo.isSelected()) resumoController.atualizar();
         });
@@ -118,6 +122,7 @@ public class TelaFuncionarioController implements Initializable {
 
     private void recalcularAcerto() {
         BigDecimal liquido = null;
+        lblLiquido.getStyleClass().removeAll("positivo", "negativo");
         lblDiferenca.setText("—");
         lblDiferenca.getStyleClass().removeAll("positivo", "negativo", "sobra");
         try {
@@ -125,6 +130,7 @@ public class TelaFuncionarioController implements Initializable {
                     .add(lerValor(txtCheque)).add(lerValor(txtNotinha));
             lblTotalRecebido.setText("R$ " + formatadorMoeda.format(recebido));
             liquido = recebido.subtract(totalGastosAcumulados);
+            lblLiquido.getStyleClass().add(liquido.signum() < 0 ? "negativo" : "positivo");
             lblLiquido.setText("R$ " + formatadorMoeda.format(liquido));
         } catch (IllegalArgumentException ex) {
             lblTotalRecebido.setText("Revise os valores");

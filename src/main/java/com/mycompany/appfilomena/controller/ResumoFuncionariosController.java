@@ -27,6 +27,28 @@ public final class ResumoFuncionariosController {
     @FXML private TableView<String> produtos;
     private ResumoFuncionario geral;
 
+    private java.util.function.Consumer<String> aoExcluir;
+
+    void aoExcluir(java.util.function.Consumer<String> acao) {
+        aoExcluir = acao;
+    }
+
+    @FXML private void excluirFuncionario() {
+        var pessoa = pessoas.getSelectionModel().getSelectedItem();
+        if (pessoa == null) {
+            TelaInicialController.erro(new IllegalArgumentException("Selecione um funcionário na tabela."));
+            return;
+        }
+        if (!TelaInicialController.confirmar("Excluir permanentemente o funcionário " + pessoa.nome + "?")) return;
+        try {
+            Estoque.excluirFuncionario(pessoa.nome);
+            aoExcluir.accept(pessoa.nome);
+            atualizar();
+        } catch (SQLException ex) {
+            TelaInicialController.erro(ex);
+        }
+    }
+
     @FXML private void initialize() {
         referencia.setConverter(new javafx.util.converter.LocalDateStringConverter(DATA, DATA));
         referencia.setValue(LocalDate.now());

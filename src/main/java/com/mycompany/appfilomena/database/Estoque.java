@@ -250,6 +250,24 @@ public final class Estoque {
         return ultimo(c);
     }
 
+    public static void excluirFuncionario(String nome) throws SQLException {
+        transacao(c -> {
+            int id;
+            String sql = "SELECT f.id, EXISTS(SELECT 1 FROM operacoes o WHERE o.funcionario=f.id) "
+                    + "FROM funcionarios f WHERE f.chave=?";
+            try (PreparedStatement p = c.prepareStatement(sql)) {
+                p.setString(1, chave(nome));
+                try (ResultSet r = p.executeQuery()) {
+                    if (!r.next()) throw new SQLException("Funcionário não encontrado.");
+                    if (r.getBoolean(2)) throw new SQLException("Não é possível excluir " + nome
+                            + " porque existem vendas ou acertos no histórico desse funcionário.");
+                    id = r.getInt(1);
+                }
+            }
+            executar(c, "DELETE FROM funcionarios WHERE id=?", id);
+        });
+    }
+
     public static List<String> funcionarios() throws SQLException {
         List<String> nomes = new ArrayList<>();
         try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();

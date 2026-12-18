@@ -293,4 +293,22 @@ public class EstoqueTest {
         assertEquals(1, resumo.geral.mes.produtos.size());
         assertEquals(500, resumo.geral.semana.produtos.get(chave).mil);
     }
+
+    @Test public void excluirSomenteFuncionarioSemHistorico() throws Exception {
+        cadastrar("faf");
+        assertTrue(funcionarios().contains("faf"));
+        excluirFuncionario("faf");
+        assertFalse(funcionarios().contains("faf"));
+        assertFalse(resumoVendas(LocalDate.now()).funcionarios.values().stream()
+                .anyMatch(f -> f.nome.equals("faf")));
+        assertThrows(SQLException.class, () -> excluirFuncionario("faf"));
+
+        Produto produto = novo("Coalhada", "pote", 325);
+        vendaEm("protegida", "Lia", "2025-04-18", new Item(produto, 1000, 325));
+        assertThrows(SQLException.class, () -> excluirFuncionario("Lia"));
+        assertEquals(325, pessoa(resumoVendas(LocalDate.of(2025, 4, 18)), "Lia").mes.centavos);
+        estornar("protegida");
+        assertThrows(SQLException.class, () -> excluirFuncionario("Lia"));
+        assertTrue(funcionarios().contains("Lia"));
+    }
 }

@@ -26,7 +26,7 @@
         <HBox alignment="CENTER_LEFT" spacing="12">
             <Button text="Editar" onAction="#editar"/>
             <Button text="Ajustar estoque" styleClass="primario" onAction="#ajustar"/>
-            <Button text="Desativar" textFill="#b61c30" onAction="#excluir"/>
+            <Button text="Excluir" styleClass="excluir" onAction="#excluir"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="aviso"/>
         </HBox>

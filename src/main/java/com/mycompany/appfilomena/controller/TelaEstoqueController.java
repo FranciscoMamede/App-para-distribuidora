@@ -119,10 +119,10 @@ public class TelaEstoqueController {
 
     @FXML private void excluir() {
         Produto p=selecionado();
-        if (p!=null && confirmar("Desativar "+p.getNome()+"? O histórico será preservado.")) {
+        if (p!=null && confirmar("Excluir "+p.getNome()+"? O histórico será preservado.")) {
             try {
                 Estoque.excluir(p);
-                carregar("Produto desativado.");
+                carregar("Produto excluído.");
             } catch (SQLException e) { erro(e); }
         }
     }

@@ -12,7 +12,11 @@
     </HBox>
     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
         <VBox spacing="12" styleClass="formulario">
-            <Label text="Vendas por funcionário" styleClass="valor"/>
+            <HBox alignment="CENTER_LEFT">
+                <Label text="Vendas por funcionário" styleClass="valor"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Excluir funcionário" styleClass="excluir" onAction="#excluirFuncionario"/>
+            </HBox>
             <TableView fx:id="pessoas" prefHeight="198" styleClass="moldura"/>
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <Label fx:id="titulo" styleClass="forte"/>

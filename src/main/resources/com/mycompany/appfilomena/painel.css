@@ -91,11 +91,11 @@
 .pagina .vazio { -fx-text-fill: #64748b; -fx-font-style: italic; }
 
 .onda-amarela {
-    -fx-shape: "M0 10 C300 -9 665 55 980 0 V34 H0 Z";
+    -fx-shape: "M0 6 C280 -12 680 24 980 4 V36 H0 Z";
     -fx-background-color: #ffca22;
 }
 .onda-azul {
-    -fx-shape: "M0 33 C260 -4 700 56 980 16 V34 H0 Z";
+    -fx-shape: "M0 6 C280 -12 680 24 980 4 V23 H0 Z";
     -fx-background-color: #102842;
 }
 .pagina .linha-romaneio { -fx-padding: 4 20; }
@@ -117,3 +117,14 @@
 .funcionarios .table-row-cell:selected { -fx-background-color: #fff0b9; -fx-text-background-color: #102842; }
 .funcionarios .table-cell { -fx-alignment: center-left; -fx-padding: 0 6; }
 .funcionarios .table-cell.numero { -fx-alignment: center-right; }
+
+.button.excluir, .funcionarios .despesas .label, .funcionarios .label.negativo {
+    -fx-text-fill: #b51e37;
+}
+.funcionarios .entradas .label, .funcionarios .label.entrada, .funcionarios .label.positivo {
+    -fx-text-fill: #126748;
+}
+.pagina .linha-romaneio.selecionada {
+    -fx-background-color: #fff3c6;
+    -fx-border-color: #ffca22;
+}
