@@ -39,8 +39,8 @@
 .button { -fx-cursor:hand; }
 .estoque { -fx-padding:20 24 10; -fx-font-size:15px; }
 .estoque .button { -fx-padding:11 16; -fx-background-radius:8; }
-.estoque .table-view { -fx-fixed-cell-size:52; }
-.estoque .table-cell { -fx-alignment:center-left; -fx-padding:0 14; }
+.estoque .table-view { -fx-fixed-cell-size:44; -fx-font-size:13px; }
+.estoque .table-cell { -fx-alignment:center-left; -fx-padding:0 6; }
 .estoque .table-row-cell:selected { -fx-background-color:#dcebf9; -fx-text-background-color:#10243b; }
 
 /* Área central das operações e fechamentos */
@@ -89,3 +89,31 @@
 .pagina .negativo { -fx-text-fill: #bc2336; -fx-font-weight: bold; }
 .pagina .sobra { -fx-text-fill: #995400; -fx-font-weight: bold; }
 .pagina .vazio { -fx-text-fill: #64748b; -fx-font-style: italic; }
+
+.onda-amarela {
+    -fx-shape: "M0 10 C300 -9 665 55 980 0 V34 H0 Z";
+    -fx-background-color: #ffca22;
+}
+.onda-azul {
+    -fx-shape: "M0 33 C260 -4 700 56 980 16 V34 H0 Z";
+    -fx-background-color: #102842;
+}
+.pagina .linha-romaneio { -fx-padding: 4 20; }
+.pagina .linha-romaneio .quantidade { -fx-padding: 5 10; }
+
+.funcionarios > .tab-header-area { -fx-padding: 12 24 0; }
+.funcionarios .tab-header-background, .funcionarios .tab-content-area { -fx-background-color: transparent; }
+.funcionarios .tab {
+    -fx-padding: 8 18;
+    -fx-background-color: #fff9ea;
+    -fx-border-color: #ffca22;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+}
+.funcionarios .tab:selected { -fx-background-color: #ffca22; }
+.funcionarios .tab-label { -fx-text-fill: #102842; -fx-font-size: 15px; -fx-font-weight: bold; }
+.funcionarios .table-view { -fx-fixed-cell-size: 32; -fx-font-size: 13px; }
+.funcionarios .column-header, .funcionarios .filler { -fx-background-color: #e4ebf3; -fx-size: 32; }
+.funcionarios .table-row-cell:selected { -fx-background-color: #fff0b9; -fx-text-background-color: #102842; }
+.funcionarios .table-cell { -fx-alignment: center-left; -fx-padding: 0 6; }
+.funcionarios .table-cell.numero { -fx-alignment: center-right; }

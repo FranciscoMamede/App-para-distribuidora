@@ -33,6 +33,8 @@ public class TelaFuncionarioController implements Initializable {
     
     // Labels de Resumo
     @FXML private Label lblTotalProdutos, lblTotalRecebido, lblTotalGastos, lblLiquido, lblDiferenca;
+    @FXML private Tab abaResumo;
+    @FXML private ResumoFuncionariosController resumoController;
     private final List<String> nomes = new ArrayList<>();
 
     private BigDecimal totalGastosAcumulados = BigDecimal.ZERO;
@@ -41,6 +43,9 @@ public class TelaFuncionarioController implements Initializable {
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        abaResumo.setOnSelectionChanged(event -> {
+            if (abaResumo.isSelected()) resumoController.atualizar();
+        });
         configurarFormatador();
         configurarAtualizacaoEmTempoReal();
         Autocomplete.configurar(txtNomeVendedor, nomes);

@@ -446,4 +446,94 @@ public final class Estoque {
             }
         }
     }
+
+    public static final class ProdutoVendido {
+        public final String nome, unidade;
+        public long mil, centavos;
+
+        private ProdutoVendido(String nome, String unidade) {
+            this.nome = nome;
+            this.unidade = unidade;
+        }
+    }
+
+    public static final class Periodo {
+        public long centavos;
+        public int acertos;
+        public final Map<String, ProdutoVendido> produtos = new LinkedHashMap<>();
+        private String ultimaVenda;
+
+        // A consulta entrega as linhas de cada venda juntas.
+        private void adicionar(String venda, int produto, String nome, String unidade, long mil, long valor) {
+            if (!venda.equals(ultimaVenda)) {
+                acertos++;
+                ultimaVenda = venda;
+            }
+            centavos = Math.addExact(centavos, valor);
+            ProdutoVendido item = produtos.computeIfAbsent(produto + ":" + unidade,
+                    chave -> new ProdutoVendido(nome, unidade));
+            item.mil = Math.addExact(item.mil, mil);
+            item.centavos = Math.addExact(item.centavos, valor);
+        }
+    }
+
+    public static final class ResumoFuncionario {
+        public final String nome;
+        public final Periodo semana = new Periodo(), mes = new Periodo();
+
+        private ResumoFuncionario(String nome) { this.nome = nome; }
+    }
+
+    public static final class ResumoVendas {
+        public final LocalDate segunda, domingo, inicioMes, fimMes;
+        public final Map<Integer, ResumoFuncionario> funcionarios = new LinkedHashMap<>();
+        public final ResumoFuncionario geral = new ResumoFuncionario("Total geral");
+
+        private ResumoVendas(LocalDate data) {
+            segunda = data.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            domingo = segunda.plusDays(6);
+            inicioMes = data.withDayOfMonth(1);
+            fimMes = data.withDayOfMonth(data.lengthOfMonth());
+        }
+    }
+
+    public static ResumoVendas resumoVendas(LocalDate referencia) throws SQLException {
+        ResumoVendas resumo = new ResumoVendas(referencia);
+        // Correções pertencem à data da venda raiz. Arredondar apenas após obter o
+        // saldo efetivo de cada item, antes de agregar vendas com preços distintos.
+        String sql = "WITH itens AS (SELECT raiz.funcionario, raiz.id venda, date(raiz.data) dia,"
+                + " m.produto, m.nome, m.unidade, m.preco_centavos, -sum(m.delta) mil"
+                + " FROM movimentos m JOIN operacoes o ON o.id=m.operacao"
+                + " JOIN operacoes raiz ON raiz.id=coalesce(o.corrige,o.id)"
+                + " WHERE raiz.tipo='Venda' AND date(raiz.data) BETWEEN ? AND ?"
+                + " AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna=raiz.id)"
+                + " GROUP BY raiz.id,m.produto,m.unidade,m.preco_centavos HAVING sum(m.delta)<>0)"
+                + " SELECT f.id,f.nome pessoa,i.* FROM funcionarios f LEFT JOIN itens i ON i.funcionario=f.id"
+                + " ORDER BY f.nome COLLATE NOCASE,f.id,i.venda,i.nome";
+        try (Connection c = GerenciadorBanco.conectar(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setString(1, Collections.min(List.of(resumo.segunda, resumo.inicioMes)).toString());
+            p.setString(2, Collections.max(List.of(resumo.domingo, resumo.fimMes)).toString());
+            try (ResultSet r = p.executeQuery()) {
+                while (r.next()) {
+                    String pessoa = r.getString("pessoa");
+                    var funcionario = resumo.funcionarios.computeIfAbsent(r.getInt("id"),
+                            id -> new ResumoFuncionario(pessoa));
+                    String venda = r.getString("venda");
+                    if (venda == null) continue;
+                    LocalDate dia = LocalDate.parse(r.getString("dia"));
+                    long mil = r.getLong("mil");
+                    long valor = subtotal(Math.abs(mil), r.getLong("preco_centavos"));
+                    int produto = r.getInt("produto");
+                    String nome = r.getString("nome"), unidade = r.getString("unidade");
+                    for (var destino : List.of(funcionario, resumo.geral)) {
+                        if (!dia.isBefore(resumo.segunda) && !dia.isAfter(resumo.domingo))
+                            destino.semana.adicionar(venda, produto, nome, unidade, mil, valor);
+                        if (!dia.isBefore(resumo.inicioMes) && !dia.isAfter(resumo.fimMes))
+                            destino.mes.adicionar(venda, produto, nome, unidade, mil, valor);
+                    }
+                }
+            }
+        }
+        return resumo;
+    }
 }

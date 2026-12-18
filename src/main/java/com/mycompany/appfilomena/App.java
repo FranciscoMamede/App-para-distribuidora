@@ -6,48 +6,46 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.stage.Screen;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 
 import java.io.IOException;
 
 public class App extends Application {
 
     private static Scene scene;
-    private static Stage primaryStage; 
 
     @Override
-public void start(Stage stage) throws IOException {
-    try {
-        GerenciadorBanco.inicializarBanco();
-    } catch (IllegalStateException ex) {
-        new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
-        return;
+    public void start(Stage stage) throws IOException {
+        try {
+            GerenciadorBanco.inicializarBanco();
+        } catch (IllegalStateException ex) {
+            new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+            return;
+        }
+        scene = new Scene(loadFXML("TelaInicial"));
+        stage.setScene(scene);
+        stage.setTitle("Filomena 2.0 - Painel de Controle");
+        stage.setResizable(true);
+        var bounds = Screen.getPrimary().getVisualBounds();
+        stage.setMinWidth(Math.min(1100, bounds.getWidth()));
+        stage.setMinHeight(Math.min(720, bounds.getHeight()));
+        stage.setWidth(Math.max(stage.getMinWidth(), Math.min(1280, bounds.getWidth() - 40)));
+        stage.setHeight(Math.max(stage.getMinHeight(), Math.min(800, bounds.getHeight() - 40)));
+        stage.setFullScreenExitHint("Pressione F11 ou Esc para sair da tela cheia");
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.F11) {
+                stage.setFullScreen(!stage.isFullScreen());
+                event.consume();
+            }
+        });
+        stage.show();
+        stage.centerOnScreen();
     }
-    primaryStage = stage;
-    Parent root = loadFXML("TelaInicial");
-    
-    // Define o tamanho da cena exatamente para o tamanho planejado (ex: 1100x700)
-    scene = new Scene(root, 1180, 700);
-    
-    stage.setScene(scene);
-    stage.setTitle("Filomena 2.0 - Painel de Controle");
-    
-    // SOLUÇÃO DEFINITIVA DO RESIZE: Impede que a janela mude de tamanho
-    stage.setResizable(false); 
-    
-    stage.show();
-}
 
     public static void setRoot(String fxml) throws IOException {
         scene.setRoot(loadFXML(fxml));
-        
-        if (fxml.equals("TelaVendas")) {
-            primaryStage.setWidth(965);  
-            primaryStage.setHeight(690); 
-        } else {
-            primaryStage.setWidth(915);  
-            primaryStage.setHeight(640);
-        }
-        primaryStage.centerOnScreen(); 
     }
 
     private static Parent loadFXML(String fxml) throws IOException {

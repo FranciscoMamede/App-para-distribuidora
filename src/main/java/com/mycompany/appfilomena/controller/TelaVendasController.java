@@ -77,7 +77,9 @@ public class TelaVendasController implements Initializable {
             alternarCor = !alternarCor;
 
             Label lblNome = new Label(produto.getNome().toUpperCase());
-            lblNome.setPrefWidth(350);
+            lblNome.setPrefWidth(290);
+            lblNome.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(lblNome, javafx.scene.layout.Priority.ALWAYS);
             lblNome.setWrapText(true);
             lblNome.getStyleClass().add("nome-item");
             

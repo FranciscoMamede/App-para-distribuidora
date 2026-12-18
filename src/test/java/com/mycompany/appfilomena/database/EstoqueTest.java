@@ -217,4 +217,80 @@ public class EstoqueTest {
             return r.getInt(1);
         }
     }
+
+    @Test public void quantidadesNegativas() {
+        assertEquals("-10", quantidade(-10000));
+        assertEquals("-1,25", quantidade(-1250));
+    }
+
+    private Produto novo(String nome, String unidade, long preco) throws SQLException {
+        salvar(null, nome, unidade, 100, 50000, "Outros", preco, null);
+        return produtos().stream().filter(p -> nome.equals(p.getNome())).findFirst().orElseThrow();
+    }
+
+    private void vendaEm(String id, String pessoa, String dia, Item... itens) throws SQLException {
+        registrar(id, pessoa, List.of(itens), "");
+        try (Connection c = GerenciadorBanco.conectar();
+             PreparedStatement p = c.prepareStatement("UPDATE operacoes SET data=? WHERE id=?")) {
+            p.setString(1, dia + "T23:59:59");
+            p.setString(2, id);
+            assertEquals(1, p.executeUpdate());
+        }
+    }
+
+    private ResumoFuncionario pessoa(ResumoVendas resumo, String nome) {
+        return resumo.funcionarios.values().stream().filter(f -> f.nome.equals(nome)).findFirst().orElseThrow();
+    }
+
+    @Test public void semanaEntreDoisMeses() throws Exception {
+        var item = new Item(novo("Creme", "kg", 101), 500, 101);
+        cadastrar("Sem vendas");
+        vendaEm("domingo", "Lucia", "2024-01-28", item);
+        vendaEm("segunda", "Lucia", "2024-01-29", item);
+        vendaEm("quinta", "Luiz", "2024-02-01", item);
+        vendaEm("fimSemana", "Luiz", "2024-02-04", item);
+        vendaEm("proxima", "Luiz", "2024-02-05", item);
+        vendaEm("bissexto", "Luiz", "2024-02-29", item);
+        vendaEm("marco", "Luiz", "2024-03-01", item);
+        var resumo = resumoVendas(LocalDate.of(2024, 2, 1));
+        assertEquals(0, pessoa(resumo, "Sem vendas").semana.acertos);
+        assertEquals(0, pessoa(resumo, "Lucia").mes.centavos);
+        assertEquals(51, pessoa(resumo, "Lucia").semana.centavos);
+        assertEquals(2, pessoa(resumo, "Luiz").semana.acertos);
+        assertEquals(3, resumo.geral.semana.acertos);
+        assertEquals(153, resumo.geral.semana.centavos);
+        assertEquals(4, resumo.geral.mes.acertos);
+        assertEquals(204, resumo.geral.mes.centavos);
+    }
+
+    @Test public void consolidadoCorrigidoEEstornado() throws Exception {
+        Produto queijo = novo("Minas", "kg", 1000);
+        Produto leite = novo("Integral", "litro", 405);
+        vendaEm("r1", "Rita", "2023-06-14", new Item(queijo, 1000, 1000), new Item(leite, 1000, 405));
+        vendaEm("r2", "Rui", "2023-06-15", new Item(queijo, 500, 1000));
+        LocalDate dia = LocalDate.of(2023, 6, 15);
+        assertEquals(1905, resumoVendas(dia).geral.mes.centavos);
+        corrigir("r1", queijo.getId(), "12,50");
+        var resumo = resumoVendas(dia);
+        var rita = pessoa(resumo, "Rita");
+        assertEquals(1, rita.semana.acertos);
+        assertEquals(1655, rita.mes.centavos);
+        String chave = queijo.getId() + ":kg";
+        assertEquals(1250, rita.semana.produtos.get(chave).mil);
+        for (Periodo periodo : List.of(resumo.geral.semana, resumo.geral.mes)) {
+            assertEquals(2, periodo.acertos);
+            assertEquals(2155, periodo.centavos);
+            assertEquals(2, periodo.produtos.size());
+            assertEquals(1750, periodo.produtos.get(chave).mil);
+            assertEquals(1750, periodo.produtos.get(chave).centavos);
+            assertEquals("kg", periodo.produtos.get(chave).unidade);
+        }
+        estornar("r1");
+        resumo = resumoVendas(dia);
+        assertEquals(0, pessoa(resumo, "Rita").mes.acertos);
+        assertEquals(500, resumo.geral.semana.centavos);
+        assertEquals(500, resumo.geral.mes.centavos);
+        assertEquals(1, resumo.geral.mes.produtos.size());
+        assertEquals(500, resumo.geral.semana.produtos.get(chave).mil);
+    }
 }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.ResumoFuncionariosController"
+      styleClass="pagina" spacing="10">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <DatePicker fx:id="referencia" prefWidth="162" editable="false" onAction="#atualizar"/>
+        <Button text="Hoje" onAction="#hoje"/>
+        <Label fx:id="intervalo" styleClass="forte" wrapText="true"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Atualizar" styleClass="primario" onAction="#atualizar"/>
+    </HBox>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <VBox spacing="12" styleClass="formulario">
+            <Label text="Vendas por funcionário" styleClass="valor"/>
+            <TableView fx:id="pessoas" prefHeight="198" styleClass="moldura"/>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label fx:id="titulo" styleClass="forte"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="periodo" onAction="#detalhar"/>
+            </HBox>
+            <TableView fx:id="detalhes" prefHeight="190" styleClass="moldura"/>
+            <Label text="Total geral • Todos os funcionários" styleClass="valor"/>
+            <HBox spacing="16">
+                <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
+                    <Label text="Total da semana" styleClass="forte"/>
+                    <Label fx:id="semana" styleClass="valor" wrapText="true"/>
+                </VBox>
+                <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
+                    <Label text="Total do mês" styleClass="forte"/>
+                    <Label fx:id="mes" styleClass="valor" wrapText="true"/>
+                </VBox>
+            </HBox>
+            <Label text="Produtos somados • Todos os funcionários" styleClass="forte"/>
+            <TableView fx:id="produtos" prefHeight="315" styleClass="moldura"/>
+            <Label fx:id="totais" styleClass="totalizacao,forte" maxWidth="Infinity" alignment="CENTER_RIGHT" wrapText="true"/>
+        </VBox>
+    </ScrollPane>
+</VBox>

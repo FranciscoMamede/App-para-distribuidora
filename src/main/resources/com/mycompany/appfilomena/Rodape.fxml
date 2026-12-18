@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.layout.Region?>
 <StackPane xmlns:fx="http://javafx.com/fxml/1" alignment="BOTTOM_LEFT" mouseTransparent="true"
            minHeight="34" prefHeight="34" maxHeight="34">
-    <SVGPath fill="#ffca22" content="M0 10 C300 -9 665 55 980 0 V34 H0 Z"/>
-    <SVGPath fill="#102842" content="M0 33 C260 -4 700 56 980 16 V34 H0 Z"/>
+    <Region styleClass="onda-amarela"/>
+    <Region styleClass="onda-azul" maxHeight="18"/>
 </StackPane>

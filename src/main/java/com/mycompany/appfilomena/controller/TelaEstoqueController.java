@@ -16,7 +16,9 @@ import static com.mycompany.appfilomena.controller.TelaInicialController.*;
 public class TelaEstoqueController {
     @FXML private TableView<Produto> tabela;
     @FXML private TableColumn<Produto,String> nome,unidade,custo;
-    @FXML private TableColumn<Produto,Long> saldo;
+    @FXML private TableColumn<Produto,Long> saldo, real, diferenca;
+    // A contagem física será informada em uma etapa futura.
+    private static final long ESTOQUE_REAL = 0L;
     @FXML private TableColumn<Produto,Produto> foto;
     @FXML private TextField busca;
     @FXML private Label aviso;
@@ -39,14 +41,14 @@ public class TelaEstoqueController {
                 setGraphic(vazio?null:caixa);
             }
         });
-        saldo.setCellFactory(col->new TableCell<Produto,Long>() {
-            protected void updateItem(Long n,boolean vazio) {
-                super.updateItem(n,vazio);
-                if (vazio) { setText(null); setStyle(""); return; }
-                Long personalizado=getTableRow().getItem().getMinimo();
-                long limite=personalizado==null?baixo:personalizado;
-                setText(Estoque.quantidade(n)+(n==0?"   •   Zerado":n<=limite?"   •   Baixo":""));
-                setStyle("-fx-font-weight:bold;-fx-text-fill:"+(n==0?"#b51e37":n<=limite?"#985200":"#126748"));
+        real.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(ESTOQUE_REAL));
+        diferenca.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(ESTOQUE_REAL - v.getValue().getSaldo()));
+        for (var coluna : List.of(saldo, real, diferenca)) coluna.setCellFactory(this::celulaQuantidade);
+        nome.setCellFactory(col -> new TableCell<Produto,String>() {
+            { setWrapText(true); }
+            protected void updateItem(String texto, boolean vazio) {
+                super.updateItem(texto, vazio);
+                setText(vazio ? null : texto);
             }
         });
         FilteredList<Produto> filtro=new FilteredList<>(todos);
@@ -56,6 +58,32 @@ public class TelaEstoqueController {
         ordenada.comparatorProperty().bind(tabela.comparatorProperty());
         tabela.setItems(ordenada);
         carregar("Selecione um produto para alterar");
+    }
+
+    private TableCell<Produto,Long> celulaQuantidade(TableColumn<Produto,Long> coluna) {
+        return new TableCell<Produto,Long>() {
+            @Override protected void updateItem(Long n, boolean vazio) {
+                super.updateItem(n, vazio);
+                setStyle("");
+                if (vazio || n == null || getTableRow() == null || getTableRow().getItem() == null) {
+                    setText(null);
+                    return;
+                }
+                String texto = Estoque.quantidade(n);
+                if (coluna == saldo) {
+                    Long minimo = getTableRow().getItem().getMinimo();
+                    boolean alerta = n <= (minimo == null ? baixo : minimo);
+                    texto += n == 0 ? " • Zerado" : alerta ? " • Baixo" : "";
+                    destacar(n == 0 ? "#b51e37" : alerta ? "#985200" : "#126748");
+                } else if (coluna == diferenca) {
+                    destacar(n < 0 ? "#b51e37" : n == 0 ? "#126748" : "#985200");
+                }
+                setText(texto);
+            }
+            private void destacar(String cor) {
+                setStyle("-fx-font-weight:bold;-fx-text-fill:" + cor);
+            }
+        };
     }
 
     private void carregar(String mensagem) {

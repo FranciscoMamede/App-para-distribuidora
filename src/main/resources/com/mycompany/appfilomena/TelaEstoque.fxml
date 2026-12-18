@@ -3,7 +3,7 @@
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaEstoqueController" styleClass="aba">
     <Region styleClass="faixa" mouseTransparent="true"/>
-    <VBox styleClass="estoque" spacing="18" VBox.vgrow="ALWAYS">
+    <VBox styleClass="estoque" spacing="10" VBox.vgrow="ALWAYS">
         <HBox alignment="CENTER_LEFT" spacing="12">
             <Label text="Estoque" style="-fx-font-size:30px;-fx-font-weight:bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
@@ -13,11 +13,13 @@
         <TextField fx:id="busca" promptText="Pesquisar produto pelo nome" prefHeight="42"/>
         <TableView fx:id="tabela" VBox.vgrow="ALWAYS">
             <columns>
-                <TableColumn fx:id="foto" text="Foto" minWidth="85" prefWidth="85" maxWidth="85" sortable="false"/>
-                <TableColumn fx:id="nome" text="Nome do produto" minWidth="305" prefWidth="350"/>
-                <TableColumn fx:id="saldo" text="Disponível" minWidth="175" prefWidth="255"/>
-                <TableColumn fx:id="unidade" text="Unidade" minWidth="120" prefWidth="120"/>
-                <TableColumn fx:id="custo" text="Custo de referência" minWidth="180" sortable="false"/>
+                <TableColumn fx:id="foto" text="Foto" minWidth="48" maxWidth="58" sortable="false"/>
+                <TableColumn fx:id="nome" text="Nome do produto" minWidth="160" prefWidth="245"/>
+                <TableColumn fx:id="saldo" text="Estoque esperado" minWidth="145" prefWidth="175"/>
+                <TableColumn fx:id="real" text="Estoque real" minWidth="104" prefWidth="120"/>
+                <TableColumn fx:id="diferenca" text="Diferença" minWidth="93" prefWidth="115"/>
+                <TableColumn fx:id="unidade" text="Unidade" minWidth="78" prefWidth="90"/>
+                <TableColumn fx:id="custo" text="Custo de referência" minWidth="153" prefWidth="165" sortable="false"/>
             </columns>
             <placeholder><Label text="Nenhum produto encontrado"/></placeholder>
         </TableView>

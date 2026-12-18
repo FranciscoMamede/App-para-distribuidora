@@ -4,6 +4,7 @@
 <?import javafx.scene.image.*?>
 <?import javafx.scene.shape.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.DashboardController" styleClass="home">
+<Region styleClass="faixa" mouseTransparent="true"/>
 <HBox alignment="CENTER_RIGHT" spacing="14" style="-fx-padding: 26 36 0 0;"><Label fx:id="data" styleClass="forte"><graphic><SVGPath content="M1 3 H23 V23 H1 Z M4 9 V20 H20 V9 Z M6 11 H9 V14 H6 Z M11 11 H14 V14 H11 Z M16 11 H19 V14 H16 Z"/></graphic></Label></HBox>
 <HBox alignment="CENTER" spacing="86" VBox.vgrow="ALWAYS">
 <VBox alignment="CENTER"><ImageView fitWidth="221" preserveRatio="true" smooth="true"><image><Image url="@images/logo_filomena.png"/></image><clip><Rectangle width="221" height="157" arcWidth="82" arcHeight="82"/></clip></ImageView><Label text="Filomena" styleClass="titulo"/>
@@ -25,7 +26,5 @@
 <SVGPath content="M1 14 H7 V23 H1 Z M9 8 H15 V23 H9 Z M17 1 H23 V23 H17 Z" scaleX="1.25" scaleY="1.25"/>
 <Label text="Total no mês" styleClass="forte"/><Label fx:id="mes" styleClass="valor"/></VBox>
 </HBox>
-<StackPane alignment="BOTTOM_LEFT">
-<SVGPath fill="#ffca22" content="M0 14 C300 -12 665 74 980 0 V45 H0 Z"/>
-<SVGPath fill="#102842" content="M0 44 C260 -5 700 75 980 21 V45 H0 Z"/>
-</StackPane></VBox>
+<fx:include source="Rodape.fxml"/>
+</VBox>

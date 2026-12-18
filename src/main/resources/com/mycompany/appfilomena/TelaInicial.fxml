@@ -17,5 +17,5 @@
 <Button userData="config" text="Configurações" maxWidth="Infinity" onAction="#navegar"><graphic><SVGPath content="M2 4 H6 V1 H10 V4 H22 V7 H10 V10 H6 V7 H2 Z M2 15 H14 V12 H18 V15 H22 V18 H18 V21 H14 V18 H2 Z"/></graphic></Button>
 <Region VBox.vgrow="ALWAYS"/><Button userData="sair" text="Sair" maxWidth="Infinity" onAction="#navegar"><graphic><SVGPath content="M1 1 H11 V4 H4 V20 H11 V23 H1 Z M8 10 H17 V6 L24 12 17 18 V14 H8 Z"/></graphic></Button>
 </VBox></left>
-<center><AnchorPane fx:id="mainContentArea"/></center>
+<center><AnchorPane fx:id="mainContentArea" minWidth="0" minHeight="0"/></center>
 </BorderPane>

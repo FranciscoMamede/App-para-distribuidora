@@ -10,7 +10,7 @@
         </HBox>
         <VBox styleClass="moldura" VBox.vgrow="ALWAYS">
             <HBox styleClass="colunas">
-                <Label text="Produto" prefWidth="350"/>
+                <Label text="Produto" prefWidth="290" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                 <Label text="Custo unitário" prefWidth="150" alignment="CENTER"/>
                 <Label text="Quantidade" prefWidth="180" alignment="CENTER"/>
                 <Label text="Valor total" prefWidth="180" alignment="CENTER_RIGHT"/>

@@ -3,76 +3,83 @@
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaFuncionarioController" styleClass="aba">
     <Region styleClass="faixa" mouseTransparent="true"/>
-    <VBox styleClass="pagina" spacing="16" VBox.vgrow="ALWAYS">
-        <Label text="Acerto diário de funcionário" styleClass="cabecalho"/>
-        <HBox spacing="16" VBox.vgrow="ALWAYS">
-            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="555" HBox.hgrow="ALWAYS">
-                <VBox spacing="14" styleClass="formulario">
-                    <VBox spacing="10" styleClass="bloco">
-                        <Label text="Funcionário" styleClass="forte"/>
-                        <HBox spacing="10">
-                            <TextField fx:id="txtNomeVendedor" promptText="Nome do funcionário" HBox.hgrow="ALWAYS"/>
-                            <Button text="Cadastrar funcionário" onAction="#cadastrar"/>
-                        </HBox>
+    <TabPane styleClass="funcionarios" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <Tab text="Acerto Diário">
+            <VBox styleClass="pagina" spacing="10">
+                <Label text="Acerto diário de funcionário" styleClass="cabecalho"/>
+                <HBox spacing="16" VBox.vgrow="ALWAYS">
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="555" HBox.hgrow="ALWAYS">
+                        <VBox spacing="14" styleClass="formulario">
+                            <VBox spacing="10" styleClass="bloco">
+                                <Label text="Funcionário" styleClass="forte"/>
+                                <HBox spacing="10">
+                                    <TextField fx:id="txtNomeVendedor" promptText="Nome do funcionário" HBox.hgrow="ALWAYS"/>
+                                    <Button text="Cadastrar funcionário" onAction="#cadastrar"/>
+                                </HBox>
+                            </VBox>
+                            <VBox spacing="10" styleClass="bloco">
+                                <Label text="Valores recebidos na rua (R$)" styleClass="forte"/>
+                                <GridPane hgap="12" vgap="10">
+                                    <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                        <Label text="Dinheiro"/><TextField fx:id="txtDinheiro" promptText="0,00" prefWidth="150"/>
+                                    </VBox>
+                                    <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                        <Label text="Pix"/><TextField fx:id="txtPix" promptText="0,00" prefWidth="150"/>
+                                    </VBox>
+                                    <VBox spacing="5" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                                        <Label text="Moeda"/><TextField fx:id="txtMoeda" promptText="0,00" prefWidth="150"/>
+                                    </VBox>
+                                    <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                        <Label text="Cheque"/><TextField fx:id="txtCheque" promptText="0,00" prefWidth="150"/>
+                                    </VBox>
+                                    <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                        <Label text="Notinha"/><TextField fx:id="txtNotinha" promptText="0,00" prefWidth="150"/>
+                                    </VBox>
+                                </GridPane>
+                            </VBox>
+                            <VBox spacing="12" styleClass="bloco">
+                                <Label text="Conferência de vendas por categoria (R$)" styleClass="forte"/>
+                                <Button text="Adicionar produto" onAction="#adicionar"/>
+                                <VBox fx:id="itens" spacing="10"/>
+                            </VBox>
+                            <VBox spacing="12" styleClass="bloco">
+                                <Label text="Gastos operacionais da rota" styleClass="forte"/>
+                                <HBox spacing="8">
+                                    <TextField fx:id="txtMotivoGasto" promptText="Motivo" HBox.hgrow="ALWAYS"/>
+                                    <TextField fx:id="txtValorGasto" promptText="Valor (R$)" prefWidth="125" onAction="#adicionarGasto"/>
+                                    <Button text="Adicionar" onAction="#adicionarGasto"/>
+                                </HBox>
+                                <VBox fx:id="containerGastos"/>
+                            </VBox>
+                        </VBox>
+                    </ScrollPane>
+                    <VBox spacing="16" styleClass="bloco" prefWidth="329" minWidth="329">
+                        <Label text="Resumo do acerto" styleClass="valor"/>
+                        <Separator/>
+                        <VBox spacing="4">
+                            <Label text="Venda de produtos"/><Label fx:id="lblTotalProdutos" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Total recebido"/><Label fx:id="lblTotalRecebido" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Gastos"/><Label fx:id="lblTotalGastos" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Saldo líquido"/><Label fx:id="lblLiquido" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <VBox spacing="4">
+                            <Label text="Diferença (Líquido − Produtos)"/><Label fx:id="lblDiferenca" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <Region VBox.vgrow="ALWAYS"/>
+                        <Button text="Finalizar acerto diário" onAction="#finalizar" maxWidth="Infinity" styleClass="primario"/>
                     </VBox>
-                    <VBox spacing="10" styleClass="bloco">
-                        <Label text="Valores recebidos na rua (R$)" styleClass="forte"/>
-                        <GridPane hgap="12" vgap="10">
-                            <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                                <Label text="Dinheiro"/><TextField fx:id="txtDinheiro" promptText="0,00" prefWidth="150"/>
-                            </VBox>
-                            <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                                <Label text="Pix"/><TextField fx:id="txtPix" promptText="0,00" prefWidth="150"/>
-                            </VBox>
-                            <VBox spacing="5" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                                <Label text="Moeda"/><TextField fx:id="txtMoeda" promptText="0,00" prefWidth="150"/>
-                            </VBox>
-                            <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                                <Label text="Cheque"/><TextField fx:id="txtCheque" promptText="0,00" prefWidth="150"/>
-                            </VBox>
-                            <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                                <Label text="Notinha"/><TextField fx:id="txtNotinha" promptText="0,00" prefWidth="150"/>
-                            </VBox>
-                        </GridPane>
-                    </VBox>
-                    <VBox spacing="12" styleClass="bloco">
-                        <Label text="Conferência de vendas por categoria (R$)" styleClass="forte"/>
-                        <Button text="Adicionar produto" onAction="#adicionar"/>
-                        <VBox fx:id="itens" spacing="10"/>
-                    </VBox>
-                    <VBox spacing="12" styleClass="bloco">
-                        <Label text="Gastos operacionais da rota" styleClass="forte"/>
-                        <HBox spacing="8">
-                            <TextField fx:id="txtMotivoGasto" promptText="Motivo" HBox.hgrow="ALWAYS"/>
-                            <TextField fx:id="txtValorGasto" promptText="Valor (R$)" prefWidth="125" onAction="#adicionarGasto"/>
-                            <Button text="Adicionar" onAction="#adicionarGasto"/>
-                        </HBox>
-                        <VBox fx:id="containerGastos"/>
-                    </VBox>
-                </VBox>
-            </ScrollPane>
-            <VBox spacing="16" styleClass="bloco" prefWidth="329" minWidth="329">
-                <Label text="Resumo do acerto" styleClass="valor"/>
-                <Separator/>
-                <VBox spacing="4">
-                    <Label text="Venda de produtos"/><Label fx:id="lblTotalProdutos" text="R$ 0,00" styleClass="forte"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label text="Total recebido"/><Label fx:id="lblTotalRecebido" text="R$ 0,00" styleClass="forte"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label text="Gastos"/><Label fx:id="lblTotalGastos" text="R$ 0,00" styleClass="forte"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label text="Saldo líquido"/><Label fx:id="lblLiquido" text="R$ 0,00" styleClass="forte"/>
-                </VBox>
-                <VBox spacing="4">
-                    <Label text="Diferença (Líquido − Produtos)"/><Label fx:id="lblDiferenca" text="R$ 0,00" styleClass="forte"/>
-                </VBox>
-                <Region VBox.vgrow="ALWAYS"/>
-                <Button text="Finalizar acerto diário" onAction="#finalizar" maxWidth="Infinity" styleClass="primario"/>
+                </HBox>
             </VBox>
-        </HBox>
-    </VBox>
+        </Tab>
+        <Tab fx:id="abaResumo" text="Resumo Semanal e Mensal">
+            <fx:include fx:id="resumo" source="ResumoFuncionarios.fxml"/>
+        </Tab>
+    </TabPane>
     <fx:include source="Rodape.fxml"/>
 </VBox>
