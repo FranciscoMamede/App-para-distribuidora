@@ -2,6 +2,13 @@ package com.mycompany.appfilomena.model;
 
 public class Produto {
     private int id;
+    private String unidade;
+    private long saldo;
+
+    public String getUnidade() { return unidade; }
+    public void setUnidade(String unidade) { this.unidade = unidade; }
+    public long getSaldo() { return saldo; }
+    public void setSaldo(long saldo) { this.saldo = saldo; }
     private String nome;
     private double preco;
     private boolean ehPorPeso;

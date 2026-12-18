@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaEstoqueController" styleClass="estoque" spacing="18">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label text="Estoque" style="-fx-font-size:30px;-fx-font-weight:bold;"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Movimentações" onAction="#historico"/>
+        <Button text="+ Adicionar produto" styleClass="primario" onAction="#adicionar"/>
+    </HBox>
+    <TextField fx:id="busca" promptText="Pesquisar produto pelo nome" prefHeight="42"/>
+    <TableView fx:id="tabela" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="foto" text="Foto" minWidth="85" prefWidth="85" maxWidth="85" sortable="false"/>
+            <TableColumn fx:id="nome" text="Nome do produto" prefWidth="350"/>
+            <TableColumn fx:id="saldo" text="Quantidade disponível" prefWidth="255"/>
+            <TableColumn fx:id="unidade" text="Unidade" prefWidth="160"/>
+        </columns>
+        <placeholder><Label text="Nenhum produto encontrado"/></placeholder>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Button text="Editar" onAction="#editar"/>
+        <Button text="Ajustar estoque" styleClass="primario" onAction="#ajustar"/>
+        <Button text="Excluir" textFill="#b61c30" onAction="#excluir"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="aviso"/>
+    </HBox>
+</VBox>

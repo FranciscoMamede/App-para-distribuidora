@@ -35,9 +35,15 @@
                            <children>
                               <Label text="Identificação do Vendedor" textFill="#475569" style="-fx-font-weight: bold; -fx-font-size: 14px;" />
                               <TextField fx:id="txtNomeVendedor" promptText="Nome do funcionário (ex: João Silva)" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 40; -fx-prompt-text-fill: #94a3b8; -fx-font-size: 14px;" />
+                           <Button text="Cadastrar funcionário" onAction="#cadastrar"/>
                            </children>
                         </VBox>
                         
+                        <VBox spacing="12" style="-fx-background-color:white;-fx-padding:18;-fx-background-radius:12;">
+                           <Label textFill="#10243b" text="Produtos vendidos" styleClass="forte"/>
+                           <Label textFill="#475569" text="Informe a quantidade e o preço de venda por unidade."/>
+                           <VBox fx:id="itens" style="-fx-base:white;-fx-text-base-color:#10243b;" spacing="10"/>
+                        </VBox>
                         <VBox spacing="0.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #10b981 #e2e8f0 #e2e8f0 #e2e8f0;">
                            <children>
                               <HBox alignment="CENTER_LEFT" prefHeight="45.0" style="-fx-background-color: #f0fdf4; -fx-background-radius: 9 9 0 0; -fx-padding: 0 20;">
@@ -73,7 +79,7 @@
                         <VBox spacing="0.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #f0c413 #e2e8f0 #e2e8f0 #e2e8f0;">
                            <children>
                               <HBox alignment="CENTER_LEFT" prefHeight="45.0" style="-fx-background-color: #fffbeb; -fx-background-radius: 9 9 0 0; -fx-padding: 0 20;">
-                                 <children><Label text="🛒 Venda de Produtos (Valor Total em R$)" textFill="#ca8a04" style="-fx-font-weight: bold; -fx-font-size: 14px;" /></children>
+                                 <children><Label text="🛒 Conferência por categoria (opcional, R$)" textFill="#ca8a04" style="-fx-font-weight: bold; -fx-font-size: 14px;" /></children>
                               </HBox>
                               <GridPane hgap="15.0" vgap="15.0" style="-fx-padding: 20;">
                                  <children>
@@ -149,7 +155,7 @@
                   </VBox>
                   
                   <Region VBox.vgrow="ALWAYS" />
-                  <Button mnemonicParsing="false" prefHeight="50.0" maxWidth="Infinity" style="-fx-background-color: #f0c413; -fx-text-fill: #0f172a; -fx-cursor: hand; -fx-font-weight: bold; -fx-font-size: 15px; -fx-background-radius: 8;" text="💾 FINALIZAR ACERTO DIÁRIO" />
+                  <Button mnemonicParsing="false" prefHeight="50.0" maxWidth="Infinity" style="-fx-background-color: #f0c413; -fx-text-fill: #0f172a; -fx-cursor: hand; -fx-font-weight: bold; -fx-font-size: 15px; -fx-background-radius: 8;" onAction="#finalizar" text="💾 FINALIZAR ACERTO DIÁRIO" />
                </children>
             </VBox>
 

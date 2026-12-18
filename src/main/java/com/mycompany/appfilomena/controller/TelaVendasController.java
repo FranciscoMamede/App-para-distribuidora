@@ -1,11 +1,8 @@
 package com.mycompany.appfilomena.controller;
 
-import com.mycompany.appfilomena.database.GerenciadorBanco;
+import com.mycompany.appfilomena.database.Estoque;
 import com.mycompany.appfilomena.model.Produto;
 import java.net.URL;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
@@ -35,7 +32,6 @@ public class TelaVendasController implements Initializable {
     private List<Produto> listaProdutos = new ArrayList<>();
     private Map<Integer, TextField> mapaCamposQuantidade = new HashMap<>();
     private Map<Integer, Label> mapaLabelsSubtotal = new HashMap<>(); 
-    private double totalGeralVenda = 0.0;
     
     // Formatador para a Tela de Vendas
     private DecimalFormat formatadorMoeda;
@@ -61,24 +57,9 @@ public class TelaVendasController implements Initializable {
     }
 
     private void carregarProdutosDoBanco() {
-        listaProdutos.clear();
-        String sql = "SELECT * FROM produtos";
-        try (Connection conn = GerenciadorBanco.conectar();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
-            while (rs.next()) {
-                Produto prod = new Produto(
-                    rs.getInt("id"),
-                    rs.getString("nome"),
-                    rs.getDouble("preco"),
-                    rs.getInt("eh_por_peso") == 1
-                );
-                listaProdutos.add(prod);
-            }
-        } catch (Exception e) {
-            System.out.println("Erro ao carregar produtos: " + e.getMessage());
-        }
+        try {
+            listaProdutos = Estoque.produtos();
+        } catch (Exception ex) { TelaInicialController.erro(ex); }
     }
 
     private void renderizarLinhasRomaneio() {
@@ -108,7 +89,7 @@ public class TelaVendasController implements Initializable {
             lblPrecoUnit.setStyle("-fx-font-size: 14px; -fx-text-fill: #475569;");
 
             TextField txtQtd = new TextField();
-            txtQtd.setPromptText(produto.isEhPorPeso() ? "0,000 KG" : "0 UN");
+            txtQtd.setPromptText("0 " + produto.getUnidade());
             txtQtd.setPrefWidth(140);
             txtQtd.setAlignment(Pos.CENTER);
             txtQtd.setStyle("-fx-font-size: 14px; -fx-background-radius: 4; -fx-border-color: #cbd5e1; -fx-border-radius: 4;");
@@ -123,7 +104,7 @@ public class TelaVendasController implements Initializable {
             lblSubtotal.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-font-family: 'Courier New';");
 
             txtQtd.textProperty().addListener((observable, oldValue, newValue) -> {
-                atualizarValoresLinha(produto, txtQtd, lblSubtotal);
+                atualizarValoresLinha();
             });
 
             mapaCamposQuantidade.put(produto.getId(), txtQtd);
@@ -134,65 +115,37 @@ public class TelaVendasController implements Initializable {
         }
     }
 
-    private void atualizarValoresLinha(Produto produto, TextField txtQtd, Label lblSubtotal) {
-        double subtotal = 0.0;
-        String texto = txtQtd.getText().trim();
-        
-        if (!texto.isEmpty()) {
-            try {
-                double qtd = Double.parseDouble(texto.replace(",", "."));
-                subtotal = qtd * produto.getPreco();
-                // Formatando o subtotal da linha em tempo real
-                lblSubtotal.setText("R$ " + formatadorMoeda.format(subtotal));
-            } catch (NumberFormatException e) {
-                lblSubtotal.setText("R$ 0,00");
-            }
-        } else {
-            lblSubtotal.setText("R$ 0,00");
+    private final String operacao = java.util.UUID.randomUUID().toString();
+
+    private List<Estoque.Item> calcular() {
+        List<Estoque.Item> itens = new ArrayList<>();
+        long total = 0;
+        for (Produto p : listaProdutos) {
+            String texto = mapaCamposQuantidade.get(p.getId()).getText();
+            long mil = texto.isBlank() ? 0 : Estoque.numero(texto, 3);
+            long preco = Math.round(p.getPreco() * 100);
+            long valor = Estoque.subtotal(mil, preco);
+            mapaLabelsSubtotal.get(p.getId()).setText("R$ " + formatadorMoeda.format(valor / 100.0));
+            total = Math.addExact(total, valor);
+            if (mil > 0) itens.add(new Estoque.Item(p, mil, preco));
         }
-        recalcularTotalGeral();
+        lblTotalVenda.setText("R$ " + formatadorMoeda.format(total / 100.0));
+        return itens;
     }
 
-    private void recalcularTotalGeral() {
-        totalGeralVenda = 0.0;
-        for (Produto produto : listaProdutos) {
-            TextField txtQtd = mapaCamposQuantidade.get(produto.getId());
-            if (txtQtd != null && !txtQtd.getText().trim().isEmpty()) {
-                try {
-                    double qtd = Double.parseDouble(txtQtd.getText().trim().replace(",", "."));
-                    totalGeralVenda += qtd * produto.getPreco();
-                } catch (NumberFormatException e) {
-                }
-            }
-        }
-        // Formatando o total geral da venda na barra inferior
-        lblTotalVenda.setText("R$ " + formatadorMoeda.format(totalGeralVenda));
+    private void atualizarValoresLinha() {
+        try { calcular(); }
+        catch (RuntimeException ex) { lblTotalVenda.setText("Revise as quantidades"); }
     }
 
-    @FXML
-    private void finalizarVenda(ActionEvent event) {
-        if (totalGeralVenda == 0) {
-            Alert alerta = new Alert(Alert.AlertType.WARNING);
-            alerta.setTitle("Aviso");
-            alerta.setHeaderText(null);
-            alerta.setContentText("O romaneio está vazio! Insira quantidades para finalizar.");
-            alerta.showAndWait();
-            return;
-        }
-
-        Alert alertaSucesso = new Alert(Alert.AlertType.INFORMATION);
-        alertaSucesso.setTitle("Romaneio Emitido");
-        alertaSucesso.setHeaderText(null);
-        // Formatando o valor que aparece na caixinha de aviso de sucesso
-        alertaSucesso.setContentText(String.format("Romaneio gerado com sucesso offline!\nTotal Geral: R$ " + formatadorMoeda.format(totalGeralVenda)));
-        alertaSucesso.showAndWait();
-
-        for (TextField txt : mapaCamposQuantidade.values()) {
-            txt.clear();
-        }
-        for (Label lbl : mapaLabelsSubtotal.values()) {
-            lbl.setText("R$ 0,00");
-        }
-        lblTotalVenda.setText("R$ 0,00");
+    @FXML private void finalizarVenda(ActionEvent event) {
+        try {
+            List<Estoque.Item> itens = calcular();
+            if (itens.isEmpty()) throw new IllegalArgumentException("Informe as quantidades compradas.");
+            if (!TelaInicialController.confirmar("Registrar compra de " + lblTotalVenda.getText() + " e dar entrada no estoque?")) return;
+            Estoque.registrar(operacao, null, itens, "");
+            new Alert(Alert.AlertType.INFORMATION, "Compra registrada e estoque atualizado.").showAndWait();
+            TelaInicialController.carregarPagina("TelaVendas");
+        } catch (Exception ex) { TelaInicialController.erro(ex); }
     }
 }

@@ -1,0 +1,23 @@
+.menu { -fx-background-color: linear-gradient(to bottom,#0c2037,#183653); -fx-padding: 24 10; }
+.menu .label { -fx-text-fill:white; }
+.marca { -fx-font: bold italic 28px "Serif"; }
+.legenda { -fx-font-size: 10px; }
+.menu .button { -fx-background-color:transparent; -fx-text-fill:white; -fx-graphic-text-gap:14; -fx-padding:13 12; -fx-font-size:15px; -fx-alignment:center-left; -fx-background-radius:8; }
+.menu .button SVGPath { -fx-fill:white; -fx-scale-x:0.78; -fx-scale-y:0.78; }
+.menu .button:hover,.menu .button:focused { -fx-background-color:#284867; }
+.menu .button.ativa,.primario { -fx-background-color:#ffce36; -fx-text-fill:#10243b; -fx-font-weight:bold; }
+.menu .ativa SVGPath,.home .card SVGPath,.forte SVGPath { -fx-fill:#10243b; }
+.home { -fx-background-color:linear-gradient(to bottom right,#fffbf5,#fcf3e6); }
+.home .label,.estoque .label { -fx-text-fill:#10243b; }
+.titulo { -fx-font: bold italic 60px "Serif"; }
+.subtitulo { -fx-font: bold italic 21px "SansSerif"; }
+.slogan { -fx-font: italic 40px "Serif"; }
+.card { -fx-background-color:rgba(255,255,255,0.82); -fx-padding:28 6 22 6; -fx-background-radius:14; -fx-border-radius:14; -fx-border-color:#e6dfd6; -fx-effect:dropshadow(gaussian,rgba(20,35,55,0.08),12,0,0,4); }
+.forte { -fx-font-size:15px; -fx-font-weight:bold; -fx-graphic-text-gap:12; }
+.valor { -fx-font-size:22px; -fx-font-weight:bold; }
+.button { -fx-cursor:hand; }
+.estoque { -fx-padding:30; -fx-background-color:#f6f8fb; -fx-font-size:15px; }
+.estoque .button { -fx-padding:11 16; -fx-background-radius:8; }
+.estoque .table-view { -fx-background-color:white; -fx-fixed-cell-size:52; }
+.estoque .table-cell { -fx-alignment:center-left; -fx-padding:0 14; }
+.estoque .table-row-cell:selected { -fx-background-color:#dcebf9; -fx-text-background-color:#10243b; }

@@ -1,0 +1,89 @@
+package com.mycompany.appfilomena.database;
+
+import com.mycompany.appfilomena.model.Produto;
+import java.nio.file.*;
+import java.sql.*;
+import java.time.LocalDate;
+import java.util.*;
+import org.junit.*;
+import static org.junit.Assert.*;
+import static com.mycompany.appfilomena.database.Estoque.*;
+
+public class EstoqueTest {
+    private static Path banco;
+
+    @BeforeClass public static void preparar() throws Exception {
+        banco = Files.createTempDirectory("filomena-test").resolve("teste.db");
+        System.setProperty("filomena.banco", banco.toString());
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + banco);
+             Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE produtos(id INTEGER PRIMARY KEY, nome TEXT, preco REAL, eh_por_peso INTEGER)");
+            s.execute("INSERT INTO produtos VALUES(91,'Leite',3,0),(92,'Queijo',50,1)");
+        }
+        GerenciadorBanco.inicializarBanco();
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
+            assertEquals(banco.toRealPath(), Path.of(s.executeQuery("PRAGMA database_list").getString("file")).toRealPath());
+        }
+    }
+
+    private Produto produto(int id) throws SQLException {
+        return produtos().stream().filter(p -> p.getId()==id).findFirst().orElseThrow();
+    }
+
+    @Test public void compraVendaEstorno() throws Exception {
+        LocalDate hoje=LocalDate.now();
+        long[] antes=indicadores(hoje);
+        var itens=List.of(new Item(produto(91),50000,300));
+        registrar("compra",null,itens,"");
+        assertThrows(SQLException.class,()->registrar("compra",null,itens,""));
+        var saidas=List.of(new Item(produto(91),8000,450));
+        registrar("venda","Ana",saidas,"");
+        cadastrar("  ANA ");
+        assertThrows(SQLException.class,()->registrar("venda","Ana",saidas,""));
+        GerenciadorBanco.inicializarBanco();
+        assertEquals(42000,produto(91).getSaldo());
+        assertEquals(antes[0]+3600,indicadores(hoje)[0]);
+        assertEquals(antes[2]+1,indicadores(hoje)[2]);
+        assertThrows(SQLException.class,()->estornar("compra"));
+        assertThrows(SQLException.class,()->registrar("excesso","Bia",List.of(
+                new Item(produto(91),1000,300),new Item(produto(92),500,4000)),""));
+        assertEquals(42000,produto(91).getSaldo());
+        assertEquals(antes[2]+1,indicadores(hoje)[2]);
+        estornar("venda");
+        assertEquals(antes[0],indicadores(hoje)[0]);
+        assertThrows(SQLException.class,()->estornar("venda"));
+        estornar("compra");
+        assertEquals(0,produto(91).getSaldo());
+        try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement()) {
+            assertEquals(4,s.executeQuery("SELECT count(*) FROM movimentos WHERE produto=91").getInt(1));
+        }
+    }
+
+    @Test public void cadastroEAjuste() throws Exception {
+        assertEquals("kg",produto(92).getUnidade());
+        salvar(null,"Nata","kg",1800,numero("0,125",3));
+        Produto p=produtos().stream().filter(x->x.getNome().equals("Nata")).findFirst().orElseThrow();
+        assertEquals(125,p.getSaldo());
+        salvar(p,"Nata fresca","kg",1900,0);
+        assertEquals("Nata fresca",produto(p.getId()).getNome());
+        assertThrows(SQLException.class,()->excluir(p));
+        ajustar(p,0,"Contagem");
+        assertThrows(SQLException.class,()->ajustar(p,300,"Ajuste desatualizado"));
+        excluir(produto(p.getId()));
+        assertFalse(produtos().stream().anyMatch(x->x.getId()==p.getId()));
+        assertThrows(IllegalArgumentException.class,()->numero("-2",3));
+        assertEquals(238,subtotal(125,1900));
+    }
+
+    @Test public void viradaDeMes() throws Exception {
+        try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement()) {
+            s.execute("INSERT INTO vendas(data,total) VALUES ('2025-03-30',100),('2025-03-31',10),"
+                    +"('2025-04-01',2.10),('2025-04-02T23:59:59',3.05),('2025-04-03',50)");
+            long[] r=indicadores(LocalDate.of(2025,4,2));
+            assertEquals(305,r[0]);
+            assertEquals(1515,r[1]);
+            assertEquals(515,r[3]);
+            s.execute("DELETE FROM vendas WHERE data LIKE '2025-%'");
+        }
+    }
+}

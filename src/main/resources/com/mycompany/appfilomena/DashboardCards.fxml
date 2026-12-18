@@ -1,42 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.text.Font?>
-
-<StackPane prefHeight="610.0" prefWidth="980.0" style="-fx-background-color: #fdfaf0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaInicialController">
-   <children>
-      
-      <Region opacity="0.12" style="-fx-background-image: url('/com/mycompany/appfilomena/images/fundo_home.png'); -fx-background-size: cover; -fx-background-position: center;" maxWidth="5000.0" maxHeight="5000.0" />
-      
-      <GridPane alignment="CENTER" hgap="40.0" vgap="40.0">
-         <children>
-            
-            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaVendas" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Adicionar Romaneio&#10;Crie novas ordens de distribuição" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="0" GridPane.rowIndex="0">
-               <graphic><Label text="🛒" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
-               <font><Font name="System Bold" size="20.0" /></font>
-            </Button>
-
-            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaBoletos" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Relação de Boletos&#10;Gerencie contas e faturas" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="0">
-               <graphic><Label text="📄" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
-               <font><Font name="System Bold" size="20.0" /></font>
-            </Button>
-
-            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaGastos" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Lançar Gastos&#10;Registre despesas operacionais" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="0" GridPane.rowIndex="1">
-               <graphic><Label text="💸" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
-               <font><Font name="System Bold" size="20.0" /></font>
-            </Button>
-
-            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaHistorico" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Histórico&#10;Análise de dados e relatórios" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="1">
-               <graphic><Label text="📊" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
-               <font><Font name="System Bold" size="20.0" /></font>
-            </Button>
-
-         </children>
-      </GridPane>
-   </children>
-</StackPane>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.shape.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.DashboardController" styleClass="home">
+<HBox alignment="CENTER_RIGHT" spacing="14" style="-fx-padding: 26 36 0 0;"><Label fx:id="data" styleClass="forte"><graphic><SVGPath content="M1 3 H23 V23 H1 Z M4 9 V20 H20 V9 Z M6 11 H9 V14 H6 Z M11 11 H14 V14 H11 Z M16 11 H19 V14 H16 Z"/></graphic></Label></HBox>
+<HBox alignment="CENTER" spacing="86" VBox.vgrow="ALWAYS">
+<VBox alignment="CENTER"><ImageView fitWidth="221" preserveRatio="true" smooth="true"><image><Image url="@images/logo_filomena.png"/></image><clip><Rectangle width="221" height="157" arcWidth="82" arcHeight="82"/></clip></ImageView><Label text="Filomena" styleClass="titulo"/>
+<Label text="Distribuidora de Laticínios" styleClass="subtitulo"/></VBox>
+<VBox alignment="CENTER" spacing="12"><Label text="Qualidade e&#10;confiança em&#10;cada entrega!" textAlignment="CENTER" styleClass="slogan"/>
+<SVGPath fill="#f8c314" content="M0 18 Q90 -10 200 12 Q100 1 0 23 Z"/></VBox>
+</HBox>
+<HBox spacing="18" style="-fx-padding: 0 26 24 26;">
+<VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
+<SVGPath content="M0 1 H5 L6 4 H23 L20 15 H8 L9 17 H21 V19 H7 L3 4 H0 Z M10 22 a2 2 0 1 1 -4 0 a2 2 0 1 1 4 0 M21 22 a2 2 0 1 1 -4 0 a2 2 0 1 1 4 0" scaleX="1.25" scaleY="1.25"/>
+<Label text="Vendas do dia" styleClass="forte"/><Label fx:id="dia" styleClass="valor"/></VBox>
+<VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
+<SVGPath content="M1 3 H23 V23 H1 Z M4 9 V20 H20 V9 Z M6 11 H9 V14 H6 Z M11 11 H14 V14 H11 Z M16 11 H19 V14 H16 Z" scaleX="1.25" scaleY="1.25"/>
+<Label text="Total da semana" styleClass="forte"/><Label fx:id="semana" styleClass="valor"/></VBox>
+<VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
+<SVGPath content="M12 2 a4 4 0 1 0 .1 0 M5 22 V19 Q5 12 12 12 Q19 12 19 19 V22 Z M1 6 a3 3 0 1 0 .1 0 M23 6 a3 3 0 1 0 .1 0 M-3 20 Q-3 12 5 14 L3 20 Z M27 20 Q27 12 19 14 L21 20 Z" scaleX="1.25" scaleY="1.25"/>
+<Label text="Funcionários" styleClass="forte"/><Label fx:id="pessoas" styleClass="valor"/></VBox>
+<VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
+<SVGPath content="M1 14 H7 V23 H1 Z M9 8 H15 V23 H9 Z M17 1 H23 V23 H17 Z" scaleX="1.25" scaleY="1.25"/>
+<Label text="Total no mês" styleClass="forte"/><Label fx:id="mes" styleClass="valor"/></VBox>
+</HBox>
+<StackPane alignment="BOTTOM_LEFT">
+<SVGPath fill="#ffca22" content="M0 14 C300 -12 665 74 980 0 V45 H0 Z"/>
+<SVGPath fill="#102842" content="M0 44 C260 -5 700 75 980 21 V45 H0 Z"/>
+</StackPane></VBox>

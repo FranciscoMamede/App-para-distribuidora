@@ -16,11 +16,17 @@ public class App extends Application {
 
     @Override
 public void start(Stage stage) throws IOException {
-    // Carrega a tela inicial
+    try {
+        GerenciadorBanco.inicializarBanco();
+    } catch (IllegalStateException ex) {
+        new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, ex.getMessage()).showAndWait();
+        return;
+    }
+    primaryStage = stage;
     Parent root = loadFXML("TelaInicial");
     
     // Define o tamanho da cena exatamente para o tamanho planejado (ex: 1100x700)
-    Scene scene = new Scene(root, 1100, 700);
+    scene = new Scene(root, 1180, 700);
     
     stage.setScene(scene);
     stage.setTitle("Filomena 2.0 - Painel de Controle");

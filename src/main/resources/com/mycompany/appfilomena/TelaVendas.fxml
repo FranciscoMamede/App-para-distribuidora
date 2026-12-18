@@ -13,7 +13,7 @@
    <children>
       <HBox alignment="CENTER_LEFT" prefHeight="70.0" prefWidth="950.0" style="-fx-background-color: #f0c413;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
          <children>
-            <Label text="Filomena 2.0 - Novo Romaneio de Venda" textFill="#0f172a">
+            <Label text="Filomena 2.0 - Novo Romaneio de Compra" textFill="#0f172a">
                <font>
                   <Font name="System Bold" size="20.0" />
                </font>
@@ -83,7 +83,7 @@
                   <Insets left="30.0" />
                </padding>
             </VBox>
-            <Button fx:id="btnFinalizar" mnemonicParsing="false" onAction="#finalizarVenda" prefHeight="55.0" prefWidth="240.0" style="-fx-background-color: #0f172a; -fx-background-radius: 6; -fx-text-fill: white; -fx-cursor: hand;" text="IMPRIMIR / FINALIZAR">
+            <Button fx:id="btnFinalizar" mnemonicParsing="false" onAction="#finalizarVenda" prefHeight="55.0" prefWidth="240.0" style="-fx-background-color: #0f172a; -fx-background-radius: 6; -fx-text-fill: white; -fx-cursor: hand;" text="FINALIZAR COMPRA">
                <font>
                   <Font name="System Bold" size="16.0" />
                </font>

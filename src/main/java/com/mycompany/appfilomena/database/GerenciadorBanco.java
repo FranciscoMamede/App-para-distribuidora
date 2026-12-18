@@ -6,7 +6,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class GerenciadorBanco {
-    private static final String URL = "jdbc:sqlite:filomena.db";
+    private static final String ARQUIVO = System.getProperty("filomena.banco", "filomena.db");
+    private static final String URL = "jdbc:sqlite:" + ARQUIVO;
 
     public static Connection conectar() throws SQLException {
         return DriverManager.getConnection(URL);
@@ -62,6 +63,17 @@ public class GerenciadorBanco {
                 + ");";
 
         try (Connection conn = conectar(); Statement stmt = conn.createStatement()) {
+            boolean instalar;
+            try (var rs = stmt.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='movimentos'")) {
+                instalar = rs.getInt(1) == 0;
+            }
+            if (instalar && new java.io.File(ARQUIVO).length() > 0) {
+                try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
+                    backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
+                    backup.execute();
+                }
+            }
+            conn.setAutoCommit(false);
             stmt.execute(tabelaProdutos);
             stmt.execute(tabelaVendas);
             stmt.execute(tabelaItensVenda);
@@ -78,10 +90,12 @@ public class GerenciadorBanco {
             try { stmt.execute("ALTER TABLE fechamentos_boletos ADD COLUMN total_creditos REAL DEFAULT 0"); } catch (Exception e) {}
 
             inserirProdutosPadrao(stmt);
+            if (instalar) Estoque.instalar(stmt);
+            conn.commit();
             
             System.out.println("Banco de dados SQLite inicializado e atualizado com sucesso!");
         } catch (SQLException e) {
-            System.out.println("Erro ao inicializar o banco de dados: " + e.getMessage());
+            throw new IllegalStateException("Não foi possível preparar o banco: " + e.getMessage(), e);
         }
     }
 
