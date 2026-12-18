@@ -128,3 +128,23 @@
     -fx-background-color: #fff3c6;
     -fx-border-color: #ffca22;
 }
+
+/* Histórico de boletos */
+.pagina .arquivo { -fx-padding: 14 9; }
+.arquivo .list-view, .arquivo .list-cell { -fx-background-color: transparent; -fx-padding: 2; }
+.arquivo .fechamento {
+    -fx-background-color: #f3f6fa;
+    -fx-background-radius: 9;
+    -fx-padding: 10;
+    -fx-alignment: center-left;
+}
+.arquivo .list-cell:filled:hover .fechamento { -fx-background-color: #fff3c6; }
+.arquivo .list-cell:filled:selected .fechamento { -fx-background-color: #102842; }
+.arquivo .list-cell:selected .label { -fx-text-fill: white; }
+.arquivo .list-cell:selected .forte { -fx-text-fill: #ffca22; }
+.arquivo .identificador { -fx-text-fill: #516579; -fx-font-size: 12px; }
+.pagina .titulo-fechamento { -fx-font-size: 18px; -fx-font-weight: bold; }
+.pagina .primario SVGPath { -fx-fill: #102842; }
+.pagina .mini-resumo.soma { -fx-background-color: #fff5cd; }
+.pagina .detalhes .linha-financeira { -fx-padding: 10 8; -fx-alignment: center-left; }
+.pagina .detalhes .alternada { -fx-background-color: #f3f6fa; }

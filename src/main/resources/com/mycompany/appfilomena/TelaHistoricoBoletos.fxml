@@ -1,38 +1,52 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaHistoricoBoletosController" styleClass="aba">
     <Region styleClass="faixa" mouseTransparent="true"/>
     <VBox styleClass="pagina" spacing="16" VBox.vgrow="ALWAYS">
         <Label text="Histórico de boletos" styleClass="cabecalho"/>
         <HBox spacing="16" VBox.vgrow="ALWAYS">
-            <VBox styleClass="bloco" spacing="14" minWidth="365">
-                <Label text="Selecione um fechamento" styleClass="forte"/>
-                <ListView fx:id="listViewFechamentos" VBox.vgrow="ALWAYS"/>
+            <VBox styleClass="bloco,arquivo" spacing="12" minWidth="248" prefWidth="280">
+                <Label text="Fechamentos" styleClass="forte"/>
+                <ListView fx:id="listViewFechamentos" VBox.vgrow="ALWAYS">
+                    <placeholder><Label text="Nenhum fechamento salvo." styleClass="vazio"/></placeholder>
+                </ListView>
             </VBox>
-            <VBox spacing="16" HBox.hgrow="ALWAYS">
-                <HBox spacing="10">
-                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
-                        <Label text="Total da relação"/>
-                        <Label fx:id="lblResumoRelacao" text="R$ 0,00" styleClass="forte"/>
-                    </VBox>
-                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
-                        <Label text="Total de créditos"/>
-                        <Label fx:id="lblResumoCreditos" text="R$ 0,00" styleClass="positivo"/>
-                    </VBox>
-                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
-                        <Label text="Soma geral"/>
-                        <Label fx:id="lblResumoGeral" text="R$ 0,00" styleClass="forte"/>
-                    </VBox>
+            <VBox spacing="14" HBox.hgrow="ALWAYS" minWidth="0">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label fx:id="titulo" text="Detalhes do fechamento" styleClass="titulo-fechamento" wrapText="true"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="baixar" text="Baixar PDF" styleClass="primario" onAction="#baixarPdf" disable="true">
+                        <graphic><SVGPath content="M7 0 H11 V8 H16 L9 15 L2 8 H7 Z M0 15 H2 V18 H16 V15 H18 V20 H0 Z"/></graphic>
+                    </Button>
                 </HBox>
-                <ScrollPane styleClass="moldura" fitToWidth="true" VBox.vgrow="ALWAYS" prefWidth="480">
-                    <VBox spacing="14" styleClass="detalhes">
-                        <Label text="Detalhamento de créditos" styleClass="forte"/>
-                        <VBox fx:id="containerCreditos"/>
-                        <Label text="Estabelecimentos vinculados" styleClass="forte"/>
-                        <VBox fx:id="containerDetalhes"/>
-                    </VBox>
-                </ScrollPane>
+                <Label fx:id="mensagem" styleClass="bloco,vazio" wrapText="true" alignment="CENTER"
+                       maxWidth="Infinity" maxHeight="Infinity" VBox.vgrow="ALWAYS"/>
+                <VBox fx:id="painel" spacing="14" VBox.vgrow="ALWAYS" visible="false" managed="false">
+                    <HBox spacing="10">
+                        <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                            <Label text="Total estabelecimentos" wrapText="true" textAlignment="CENTER"/>
+                            <Label fx:id="lblResumoRelacao" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                        <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                            <Label text="Total de créditos" wrapText="true" textAlignment="CENTER"/>
+                            <Label fx:id="lblResumoCreditos" text="R$ 0,00" styleClass="positivo"/>
+                        </VBox>
+                        <VBox styleClass="mini-resumo,soma" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                            <Label text="Soma geral"/>
+                            <Label fx:id="lblResumoGeral" text="R$ 0,00" styleClass="forte"/>
+                        </VBox>
+                    </HBox>
+                    <ScrollPane fx:id="rolagem" hbarPolicy="NEVER" styleClass="moldura" fitToWidth="true" VBox.vgrow="ALWAYS" prefWidth="480">
+                        <VBox spacing="14" styleClass="detalhes">
+                            <Label fx:id="tituloCreditos" styleClass="forte"/>
+                            <VBox fx:id="containerCreditos"/>
+                            <Label fx:id="tituloItens" styleClass="forte"/>
+                            <VBox fx:id="containerDetalhes"/>
+                        </VBox>
+                    </ScrollPane>
+                </VBox>
             </VBox>
         </HBox>
     </VBox>

@@ -1,157 +1,190 @@
 package com.mycompany.appfilomena.controller;
 
 import com.mycompany.appfilomena.database.GerenciadorBanco;
-import java.net.URL;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.Locale;
-import java.util.ResourceBundle;
+import com.mycompany.appfilomena.util.RelatorioBoletosPdf;
+import com.mycompany.appfilomena.util.RelatorioBoletosPdf.DadosFechamentoPdf;
+import com.mycompany.appfilomena.util.RelatorioBoletosPdf.Lancamento;
+import static com.mycompany.appfilomena.util.RelatorioBoletosPdf.moeda;
+import java.awt.Desktop;
+import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import javafx.fxml.FXML;
-import javafx.fxml.Initializable;
-import javafx.geometry.Pos;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.stage.FileChooser;
 
-public class TelaHistoricoBoletosController implements Initializable {
+public final class TelaHistoricoBoletosController {
+    @FXML private ListView<ResumoFechamento> listViewFechamentos;
+    @FXML private VBox painel, containerDetalhes, containerCreditos;
+    @FXML private ScrollPane rolagem;
+    @FXML private Label titulo, mensagem, tituloCreditos, tituloItens;
+    @FXML private Label lblResumoRelacao, lblResumoCreditos, lblResumoGeral;
+    @FXML private Button baixar;
 
-    @FXML private ListView<String> listViewFechamentos;
-    @FXML private VBox containerDetalhes;
-    @FXML private VBox containerCreditos; // Novo container mapeado
-    
-    @FXML private Label lblResumoRelacao;
-    @FXML private Label lblResumoCreditos;
-    @FXML private Label lblResumoGeral;
+    private static final class ResumoFechamento {
+        final long id, totalGeral;
+        final String data;
 
-    private DecimalFormat formatadorMoeda;
-
-    @Override
-    public void initialize(URL url, ResourceBundle rb) {
-        configurarFormatador();
-        carregarHistoricoCabecalho();
-
-        listViewFechamentos.getSelectionModel().selectedItemProperty().addListener((obs, antigo, novo) -> {
-            if (novo != null) {
-                try {
-                    int id = Integer.parseInt(novo.split(" - ID: ")[1]);
-                    carregarDetalhesDoFechamento(id);
-                    puxarValoresResumoDoBanco(id);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
-        });
-    }
-
-    private void configurarFormatador() {
-        DecimalFormatSymbols simbolos = new DecimalFormatSymbols(new Locale("pt", "BR"));
-        simbolos.setGroupingSeparator('.');
-        simbolos.setDecimalSeparator(',');
-        formatadorMoeda = new DecimalFormat("#,##0.00", simbolos);
-    }
-
-
-    private void carregarHistoricoCabecalho() {
-        listViewFechamentos.getItems().clear();
-        String sql = "SELECT id, data, total_geral FROM fechamentos_boletos ORDER BY id DESC";
-        try (Connection conn = GerenciadorBanco.conectar();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                String dataDoBanco = rs.getString("data");
-                double totalGeral = rs.getDouble("total_geral");
-                int id = rs.getInt("id");
-                
-                String linha = dataDoBanco + " | Total: R$ " + formatadorMoeda.format(totalGeral) + " - ID: " + id;
-                listViewFechamentos.getItems().add(linha);
-            }
-        } catch (Exception e) { 
-            e.printStackTrace(); 
+        ResumoFechamento(ResultSet r) throws SQLException {
+            id = r.getLong("id");
+            data = r.getString("data");
+            totalGeral = centavos(r, "total_geral");
         }
     }
 
-    private void carregarDetalhesDoFechamento(int id) {
-        containerDetalhes.getChildren().clear();
-        String sql = "SELECT estabelecimento, valor FROM itens_fechamento_boletos WHERE fechamento_id = ?";
-        try (Connection conn = GerenciadorBanco.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                boolean temItens = false;
-                while (rs.next()) {
-                    adicionarLinhaVisual(containerDetalhes, rs.getString("estabelecimento").toUpperCase(), rs.getDouble("valor"), false);
-                    temItens = true;
-                }
-                if (!temItens) exibirMensagemVazia(containerDetalhes, "Nenhum estabelecimento registrado.");
-            }
-        } catch (Exception e) { e.printStackTrace(); }
+    private static Region espaco() {
+        Region r = new Region();
+        HBox.setHgrow(r, Priority.ALWAYS);
+        return r;
     }
 
-    private void puxarValoresResumoDoBanco(int id) {
-        containerCreditos.getChildren().clear();
-        // A consulta agora puxa os detalhes individuais de créditos também
-        String sql = "SELECT total_relacao, total_creditos, total_geral, deposito, pix, cheque, boletos_credito FROM fechamentos_boletos WHERE id = ?";
-        
-        try (Connection conn = GerenciadorBanco.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    // Preenche os blocos de resumo do topo
-                    lblResumoRelacao.setText("R$ " + formatadorMoeda.format(rs.getDouble("total_relacao")));
-                    lblResumoCreditos.setText("R$ " + formatadorMoeda.format(rs.getDouble("total_creditos")));
-                    lblResumoGeral.setText("R$ " + formatadorMoeda.format(rs.getDouble("total_geral")));
-                    
-                    // Desenha o detalhamento individual de cada crédito na tela (só mostra se for maior que zero)
-                    double dep = rs.getDouble("deposito");
-                    double pix = rs.getDouble("pix");
-                    double cheq = rs.getDouble("cheque");
-                    double bol = rs.getDouble("boletos_credito");
-                    
-                    if (dep > 0) adicionarLinhaVisual(containerCreditos, "DEPÓSITO", dep, true);
-                    if (pix > 0) adicionarLinhaVisual(containerCreditos, "PIX", pix, true);
-                    if (cheq > 0) adicionarLinhaVisual(containerCreditos, "CHEQUE", cheq, true);
-                    if (bol > 0) adicionarLinhaVisual(containerCreditos, "BOLETOS DE CRÉDITO", bol, true);
-                    
-                    if (dep == 0 && pix == 0 && cheq == 0 && bol == 0) {
-                        exibirMensagemVazia(containerCreditos, "Nenhum crédito lançado neste fechamento.");
-                    }
-                }
+    private static final class CelulaFechamento extends ListCell<ResumoFechamento> {
+        private final Label data = new Label(), codigo = new Label(), valor = new Label();
+        private final HBox linha = new HBox(6, new VBox(4, data, codigo), espaco(), valor);
+
+        CelulaFechamento() {
+            codigo.getStyleClass().add("identificador");
+            valor.getStyleClass().add("forte");
+            linha.getStyleClass().add("fechamento");
+            linha.prefWidthProperty().bind(widthProperty().subtract(6));
+        }
+
+        @Override protected void updateItem(ResumoFechamento item, boolean vazio) {
+            super.updateItem(item, vazio);
+            if (vazio || item == null) {
+                setGraphic(null);
+                return;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+            data.setText(item.data);
+            codigo.setText("#" + item.id);
+            valor.setText(moeda(item.totalGeral));
+            setGraphic(linha);
         }
     }
 
-    // Função padronizada para desenhar as linhas bonitas de valores
-    private void adicionarLinhaVisual(VBox container, String descricao, double valor, boolean isCredito) {
-        HBox linha = new HBox();
-        linha.setAlignment(Pos.CENTER_LEFT);
-        linha.getStyleClass().add("linha-financeira");
-
-        Label lblDesc = new Label(descricao);
-        lblDesc.setPrefWidth(350);
-
-        Label lblVal = new Label("R$ " + formatadorMoeda.format(valor));
-        if (isCredito) {
-            lblVal.getStyleClass().add("positivo");
-        } else {
-            lblVal.getStyleClass().add("forte");
+    @FXML private void initialize() {
+        painel.managedProperty().bind(painel.visibleProperty());
+        mensagem.visibleProperty().bind(painel.visibleProperty().not());
+        mensagem.managedProperty().bind(mensagem.visibleProperty());
+        baixar.disableProperty().bind(painel.visibleProperty().not());
+        listViewFechamentos.setCellFactory(lista -> new CelulaFechamento());
+        listViewFechamentos.getSelectionModel().selectedItemProperty().addListener((obs, anterior, novo) -> mostrar(novo));
+        mostrar(null);
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT id,data,total_geral FROM fechamentos_boletos ORDER BY id DESC")) {
+            while (r.next()) listViewFechamentos.getItems().add(new ResumoFechamento(r));
+        } catch (SQLException | ArithmeticException ex) {
+            mensagem.setText("Não foi possível carregar o histórico.");
+            TelaInicialController.erro(ex);
         }
-
-        linha.getChildren().addAll(lblDesc, lblVal);
-        container.getChildren().add(linha);
     }
-    
-    // Mostra texto vazio elegante
-    private void exibirMensagemVazia(VBox container, String mensagem) {
-        Label lblVazio = new Label(mensagem);
-        lblVazio.getStyleClass().add("vazio");
-        container.getChildren().add(lblVazio);
+
+    private static long centavos(ResultSet r, String coluna) throws SQLException {
+        BigDecimal valor = r.getBigDecimal(coluna);
+        return valor == null ? 0 : valor.setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact();
+    }
+
+    private static DadosFechamentoPdf consultar(long id) throws SQLException {
+        String sql = "SELECT f.*, i.estabelecimento, i.valor FROM fechamentos_boletos f "
+                + "LEFT JOIN itens_fechamento_boletos i ON i.fechamento_id=f.id WHERE f.id=? ORDER BY i.id";
+        try (Connection c = GerenciadorBanco.conectar(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setLong(1, id);
+            try (ResultSet r = p.executeQuery()) {
+                if (!r.next()) throw new SQLException("Fechamento não encontrado. Reabra o histórico.");
+                String data = r.getString("data");
+                long relacao = centavos(r, "total_relacao");
+                long totalCreditos = centavos(r, "total_creditos");
+                long geral = centavos(r, "total_geral");
+                List<Lancamento> creditos = List.of(
+                        new Lancamento("DEPÓSITO", centavos(r, "deposito")),
+                        new Lancamento("PIX", centavos(r, "pix")),
+                        new Lancamento("CHEQUE", centavos(r, "cheque")),
+                        new Lancamento("BOLETOS DE CRÉDITO", centavos(r, "boletos_credito")));
+                List<Lancamento> itens = new ArrayList<>();
+                do {
+                    String nome = r.getString("estabelecimento");
+                    if (nome != null) itens.add(new Lancamento(nome, centavos(r, "valor")));
+                } while (r.next());
+                return new DadosFechamentoPdf(id, data, relacao, totalCreditos, geral, creditos, itens);
+            }
+        }
+    }
+
+    private void mostrar(ResumoFechamento resumo) {
+        painel.setVisible(false);
+        titulo.setText("Detalhes do fechamento");
+        mensagem.setText("Selecione um fechamento na lista ao lado para visualizar os detalhes.");
+        if (resumo == null) return;
+        try {
+            DadosFechamentoPdf d = consultar(resumo.id);
+            titulo.setText("Fechamento #" + d.id + " • " + d.dataFechamento);
+            lblResumoRelacao.setText(moeda(d.totalEstabelecimentos));
+            lblResumoCreditos.setText(moeda(d.totalCreditos));
+            lblResumoGeral.setText(moeda(d.somaGeral));
+            tituloCreditos.setText("Detalhamento de créditos (" + d.creditos.size() + ")");
+            tituloItens.setText("Estabelecimentos vinculados (" + d.estabelecimentos.size() + ")");
+            preencher(containerCreditos, d.creditos, true);
+            preencher(containerDetalhes, d.estabelecimentos, false);
+            rolagem.setVvalue(0);
+            painel.setVisible(true);
+        } catch (SQLException | ArithmeticException ex) {
+            mensagem.setText("Não foi possível carregar este fechamento.");
+            TelaInicialController.erro(ex);
+        }
+    }
+
+    private void preencher(VBox caixa, List<Lancamento> itens, boolean credito) {
+        caixa.getChildren().clear();
+        if (itens.isEmpty()) {
+            Label aviso = new Label(credito ? "Nenhum crédito lançado neste fechamento." : "Nenhum estabelecimento registrado.");
+            aviso.getStyleClass().add("vazio");
+            caixa.getChildren().add(aviso);
+        }
+        for (Lancamento item : itens) {
+            Label nome = new Label(item.nome);
+            nome.setWrapText(true);
+            Label valor = new Label(moeda(item.valor));
+            valor.setMinWidth(Region.USE_PREF_SIZE);
+            valor.getStyleClass().add(credito ? "positivo" : "forte");
+            HBox linha = new HBox(nome, espaco(), valor);
+            linha.getStyleClass().add("linha-financeira");
+            if (caixa.getChildren().size() % 2 == 0) linha.getStyleClass().add("alternada");
+            caixa.getChildren().add(linha);
+        }
+    }
+
+    @FXML private void baixarPdf() {
+        ResumoFechamento resumo = listViewFechamentos.getSelectionModel().getSelectedItem();
+        if (resumo == null) return;
+        FileChooser escolha = new FileChooser();
+        escolha.setTitle("Salvar relatório de boletos");
+        escolha.getExtensionFilters().add(new FileChooser.ExtensionFilter("Documento PDF", "*.pdf"));
+        escolha.setInitialFileName("relatorio-boletos-" + resumo.data.replaceAll("[^0-9]+", "-")
+                + "-id" + resumo.id + ".pdf");
+        File destino = escolha.showSaveDialog(baixar.getScene().getWindow());
+        if (destino == null) return;
+        try {
+            RelatorioBoletosPdf.gerar(consultar(resumo.id), destino.toPath());
+        } catch (SQLException | IOException | RuntimeException ex) {
+            TelaInicialController.erro(new IOException("Não foi possível gerar o PDF. " + ex.getMessage(), ex));
+            return;
+        }
+        Alert aviso = new Alert(Alert.AlertType.INFORMATION, destino.getAbsolutePath(), ButtonType.OK);
+        aviso.setHeaderText("Relatório salvo com sucesso");
+        ButtonType abrir = new ButtonType("Abrir PDF");
+        if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN))
+            aviso.getButtonTypes().add(abrir);
+        if (aviso.showAndWait().orElse(ButtonType.OK) == abrir) {
+            try {
+                Desktop.getDesktop().open(destino);
+            } catch (IOException | RuntimeException ex) {
+                TelaInicialController.erro(new IOException("PDF salvo, mas não foi possível abri-lo. " + ex.getMessage(), ex));
+            }
+        }
     }
 }

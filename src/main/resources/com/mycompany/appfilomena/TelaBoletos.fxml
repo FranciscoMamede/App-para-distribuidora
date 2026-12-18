@@ -16,7 +16,7 @@
                 <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" prefWidth="530">
                     <VBox fx:id="containerBoletos"/>
                 </ScrollPane>
-                <HBox><Label text="Subtotal da relação"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalRelacao" text="R$ 0,00" styleClass="forte"/></HBox>
+                <HBox><Label text="Subtotal estabelecimentos"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalRelacao" text="R$ 0,00" styleClass="forte"/></HBox>
             </VBox>
             <VBox spacing="5" styleClass="bloco" minWidth="310" prefWidth="310">
                 <Label text="Créditos (R$)" styleClass="forte"/>
