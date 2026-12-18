@@ -56,6 +56,15 @@ public class TelaVendasController implements Initializable {
         TelaInicialController.carregarPagina("DashboardCards");
     }
 
+    @FXML private void adicionar() {
+        if (!FormularioProduto.abrir(null,false)) return;
+        Map<Integer,String> valores = new HashMap<>();
+        mapaCamposQuantidade.forEach((id,campo)->valores.put(id,campo.getText()));
+        carregarProdutosDoBanco();
+        renderizarLinhasRomaneio();
+        mapaCamposQuantidade.forEach((id,campo)->campo.setText(valores.getOrDefault(id,"")));
+    }
+
     private void carregarProdutosDoBanco() {
         try {
             listaProdutos = Estoque.produtos();

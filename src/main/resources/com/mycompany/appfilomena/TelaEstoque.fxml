@@ -12,16 +12,17 @@
     <TableView fx:id="tabela" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="foto" text="Foto" minWidth="85" prefWidth="85" maxWidth="85" sortable="false"/>
-            <TableColumn fx:id="nome" text="Nome do produto" prefWidth="350"/>
-            <TableColumn fx:id="saldo" text="Quantidade disponível" prefWidth="255"/>
-            <TableColumn fx:id="unidade" text="Unidade" prefWidth="160"/>
+            <TableColumn fx:id="nome" text="Nome do produto" minWidth="305" prefWidth="350"/>
+            <TableColumn fx:id="saldo" text="Disponível" minWidth="175" prefWidth="255"/>
+            <TableColumn fx:id="unidade" text="Unidade" minWidth="120" prefWidth="120"/>
+            <TableColumn fx:id="custo" text="Custo de referência" minWidth="180" sortable="false"/>
         </columns>
         <placeholder><Label text="Nenhum produto encontrado"/></placeholder>
     </TableView>
     <HBox alignment="CENTER_LEFT" spacing="12">
         <Button text="Editar" onAction="#editar"/>
         <Button text="Ajustar estoque" styleClass="primario" onAction="#ajustar"/>
-        <Button text="Excluir" textFill="#b61c30" onAction="#excluir"/>
+        <Button text="Desativar" textFill="#b61c30" onAction="#excluir"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="aviso"/>
     </HBox>

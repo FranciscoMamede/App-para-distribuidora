@@ -33,6 +33,8 @@ public class EstoqueTest {
     @Test public void compraVendaEstorno() throws Exception {
         LocalDate hoje=LocalDate.now();
         long[] antes=indicadores(hoje);
+        salvar(produto(91),"Leite","unidade",300,0,"Leite",450,null);
+        salvar(produto(92),"Queijo","kg",5000,0,"Outros",4000,null);
         var itens=List.of(new Item(produto(91),50000,300));
         registrar("compra",null,itens,"");
         assertThrows(SQLException.class,()->registrar("compra",null,itens,""));
@@ -84,6 +86,42 @@ public class EstoqueTest {
             assertEquals(1515,r[1]);
             assertEquals(515,r[3]);
             s.execute("DELETE FROM vendas WHERE data LIKE '2025-%'");
+        }
+    }
+
+    @Test public void conferenciaPorProduto() throws Exception {
+        assertEquals(6000,converter(12000,2000,"pote","500 g"));
+        assertEquals(8000,converter(8000,1000,"pote","200 g"));
+        assertEquals(125,converter(250,2000,"kg","Queijo"));
+        assertEquals(500,converter(200,400,"litro","Leite"));
+        assertThrows(IllegalArgumentException.class,()->converter(12300,2000,"pote","500 g"));
+        assertThrows(IllegalArgumentException.class,()->converter(100,300,"kg","Queijo"));
+        assertThrows(IllegalArgumentException.class,()->converter(100,0,"pote","200 g"));
+    }
+
+    @Test public void correcoesMantemHistorico() throws Exception {
+        salvar(null,"Teste de edição","pote",500,0,"Outros",1000,1000L);
+        Produto p=produtos().stream().filter(x->x.getNome().equals("Teste de edição")).findFirst().orElseThrow();
+        int id=p.getId();
+        registrar("pedido",null,List.of(new Item(p,10000,500)),"");
+        corrigir("pedido",id,"15");
+        corrigir("pedido",id,"15");
+        assertEquals(15000,produto(id).getSaldo());
+        long antes=indicadores(LocalDate.now())[0];
+        registrar("acerto","Ana Teste",List.of(new Item(p,8000,1000)),"");
+        salvar(p,p.getNome(),"pote",500,0,"Outros",1200,null);
+        corrigir("acerto",id,"60");
+        corrigir("acerto",id,"60");
+        assertEquals(9000,produto(id).getSaldo());
+        assertEquals(antes+6000,indicadores(LocalDate.now())[0]);
+        assertThrows(SQLException.class,()->corrigir("pedido",id,"1"));
+        estornar("acerto");
+        assertEquals(15000,produto(id).getSaldo());
+        estornar("pedido");
+        assertEquals(0,produto(id).getSaldo());
+        assertThrows(SQLException.class,()->corrigir("acerto",id,"30"));
+        try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement()) {
+            assertEquals(6,s.executeQuery("SELECT count(*) FROM movimentos WHERE produto="+id).getInt(1));
         }
     }
 }

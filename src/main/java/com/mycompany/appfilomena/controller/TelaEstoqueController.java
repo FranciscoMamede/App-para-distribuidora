@@ -15,7 +15,7 @@ import static com.mycompany.appfilomena.controller.TelaInicialController.*;
 
 public class TelaEstoqueController {
     @FXML private TableView<Produto> tabela;
-    @FXML private TableColumn<Produto,String> nome,unidade;
+    @FXML private TableColumn<Produto,String> nome,unidade,custo;
     @FXML private TableColumn<Produto,Long> saldo;
     @FXML private TableColumn<Produto,Produto> foto;
     @FXML private TextField busca;
@@ -27,6 +27,7 @@ public class TelaEstoqueController {
         tabela.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         nome.setCellValueFactory(v->new ReadOnlyObjectWrapper<>(v.getValue().getNome()));
         unidade.setCellValueFactory(v->new ReadOnlyObjectWrapper<>(v.getValue().getUnidade()));
+        custo.setCellValueFactory(v->new ReadOnlyObjectWrapper<>(String.format(new Locale("pt","BR"),"R$ %.2f",v.getValue().getPreco())));
         saldo.setCellValueFactory(v->new ReadOnlyObjectWrapper<>(v.getValue().getSaldo()));
         foto.setCellValueFactory(v->new ReadOnlyObjectWrapper<>(v.getValue()));
         foto.setCellFactory(col->new TableCell<Produto,Produto>() {
@@ -42,8 +43,10 @@ public class TelaEstoqueController {
             protected void updateItem(Long n,boolean vazio) {
                 super.updateItem(n,vazio);
                 if (vazio) { setText(null); setStyle(""); return; }
-                setText(Estoque.quantidade(n)+(n==0?"   •   Zerado":n<=baixo?"   •   Baixo":""));
-                setStyle("-fx-font-weight:bold;-fx-text-fill:"+(n==0?"#b51e37":n<=baixo?"#985200":"#126748"));
+                Long personalizado=getTableRow().getItem().getMinimo();
+                long limite=personalizado==null?baixo:personalizado;
+                setText(Estoque.quantidade(n)+(n==0?"   •   Zerado":n<=limite?"   •   Baixo":""));
+                setStyle("-fx-font-weight:bold;-fx-text-fill:"+(n==0?"#b51e37":n<=limite?"#985200":"#126748"));
             }
         });
         FilteredList<Produto> filtro=new FilteredList<>(todos);
@@ -80,33 +83,7 @@ public class TelaEstoqueController {
     }
 
     private void formulario(Produto p,boolean ajuste) {
-        Dialog<ButtonType> d=new Dialog<>();
-        d.setTitle(ajuste?"Ajustar estoque":p==null?"Adicionar produto":"Editar produto");
-        d.setHeaderText(ajuste?p.getNome()+" • "+Estoque.quantidade(p.getSaldo())+" "+p.getUnidade():d.getTitle());
-        TextField produto=new TextField(p==null?"":p.getNome());
-        TextField preco=new TextField(p==null?"0":String.format(Locale.ROOT,"%.2f",p.getPreco()).replace('.',','));
-        TextField qtd=new TextField(ajuste?Estoque.quantidade(p.getSaldo()):"0");
-        TextField motivo=new TextField();
-        ComboBox<String> un=new ComboBox<>(FXCollections.observableArrayList("unidade","caixa","pacote","kg","litro","fardo"));
-        un.setValue(p==null?"unidade":p.getUnidade());
-        VBox campos=new VBox(9);
-        campos.setPrefWidth(350);
-        if (ajuste) campos.getChildren().addAll(new Label("Novo saldo disponível"),qtd,new Label("Motivo do ajuste"),motivo);
-        else {
-            campos.getChildren().addAll(new Label("Nome do produto"),produto,new Label("Unidade de medida"),un,
-                    new Label("Preço unitário do romaneio (R$)"),preco);
-            if (p==null) campos.getChildren().addAll(new Label("Saldo inicial"),qtd);
-        }
-        d.getDialogPane().setContent(campos);
-        ButtonType salvar=new ButtonType("Salvar",ButtonBar.ButtonData.OK_DONE);
-        d.getDialogPane().getButtonTypes().addAll(salvar,ButtonType.CANCEL);
-        d.getDialogPane().lookupButton(salvar).addEventFilter(javafx.event.ActionEvent.ACTION,e->{
-            try {
-                if (ajuste) Estoque.ajustar(p,Estoque.numero(qtd.getText(),3),motivo.getText());
-                else Estoque.salvar(p,produto.getText(),un.getValue(),Estoque.numero(preco.getText(),2),Estoque.numero(qtd.getText(),3));
-            } catch (Exception ex) { e.consume(); erro(ex); }
-        });
-        if (d.showAndWait().orElse(null)==salvar) {
+        if (FormularioProduto.abrir(p,ajuste)) {
             busca.clear();
             carregar("Alterações salvas.");
         }
@@ -114,16 +91,16 @@ public class TelaEstoqueController {
 
     @FXML private void excluir() {
         Produto p=selecionado();
-        if (p!=null && confirmar("Excluir "+p.getNome()+"? O histórico será preservado.")) {
+        if (p!=null && confirmar("Desativar "+p.getNome()+"? O histórico será preservado.")) {
             try {
                 Estoque.excluir(p);
-                carregar("Produto excluído.");
+                carregar("Produto desativado.");
             } catch (SQLException e) { erro(e); }
         }
     }
 
     @FXML private void historico() {
-        String sql="SELECT o.*,m.nome,m.delta,m.unidade,m.preco_centavos,e.id cancelada FROM movimentos m JOIN operacoes o ON o.id=m.operacao "
+        String sql="SELECT o.*,m.produto,m.nome,m.delta,m.unidade,m.preco_centavos,e.id cancelada FROM movimentos m JOIN operacoes o ON o.id=m.operacao "
                 +"LEFT JOIN operacoes e ON e.estorna=o.id ORDER BY m.id DESC";
         try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement(); ResultSet r=s.executeQuery(sql)) {
             Dialog<ButtonType> d=new Dialog<>();
@@ -132,16 +109,20 @@ public class TelaEstoqueController {
             ListView<String> linhas=new ListView<>();
             List<String> ids=new ArrayList<>();
             Map<String,StringBuilder> resumo=new LinkedHashMap<>();
+            List<Integer> produtos=new ArrayList<>();
+            List<String> rotulos=new ArrayList<>();
             Set<String> ativos=new HashSet<>();
             while (r.next()) {
                 String id=r.getString("id");
                 long n=r.getLong("delta");
                 ids.add(id);
+                produtos.add(r.getInt("produto"));
                 String item=(n>0?"Entrada":"Saída")+"  "+Estoque.quantidade(Math.abs(n))+" "+r.getString("unidade")+" • "+r.getString("nome");
                 String tipo=r.getString("tipo");
                 boolean estornada=r.getString("cancelada")!=null;
-                if (!tipo.equals("Estorno") && !tipo.equals("Ajuste") && !estornada) ativos.add(id);
-                linhas.getItems().add(r.getString("data").substring(0,16).replace('T',' ')+"   "+tipo+" • "+r.getString("motivo")+"   "+item+(estornada?" (estornada)":""));
+                rotulos.add(r.getString("nome")+(tipo.equals("Venda")?" • Novo valor vendido (R$)":" • Nova quantidade comprada ("+r.getString("unidade")+")"));
+                if ((tipo.equals("Compra") || tipo.equals("Venda")) && !estornada) ativos.add(id);
+                linhas.getItems().add((n>0?"↑  ":"↓  ")+r.getString("data").substring(0,16).replace('T',' ')+"   "+tipo+" • "+r.getString("motivo")+"   "+item+(estornada?" (estornada)":""));
                 resumo.putIfAbsent(id,new StringBuilder("Operação "+id+"\n"+Objects.toString(r.getString("detalhes"),"")
                         +Objects.toString(r.getString("estorna"),"")+"\n"));
                 resumo.get(id).append(item);
@@ -153,29 +134,55 @@ public class TelaEstoqueController {
                 }
                 resumo.get(id).append("\n");
             }
+            FilteredList<String> filtro=new FilteredList<>(linhas.getItems());
+            linhas.setItems(filtro);
+            ComboBox<String> sentido=new ComboBox<>(FXCollections.observableArrayList("Todas","Entradas","Saídas"));
+            sentido.setValue("Todas");
             TextArea texto=new TextArea();
             texto.setEditable(false);
             texto.setPrefRowCount(5);
             texto.setWrapText(true);
             Button estorno=new Button("Estornar operação inteira");
+            Button editar=new Button("Corrigir item");
+            editar.disableProperty().bind(estorno.disableProperty());
+            editar.setOnAction(event->{
+                int i=filtro.getSourceIndex(linhas.getSelectionModel().getSelectedIndex());
+                TextInputDialog campo=new TextInputDialog();
+                campo.setTitle("Corrigir item da operação");
+                campo.setHeaderText(rotulos.get(i));
+                campo.showAndWait().ifPresent(valor->{
+                    try {
+                        Estoque.corrigir(ids.get(i),produtos.get(i),valor);
+                        d.close();
+                        carregar("Operação conferida.");
+                    } catch (Exception ex) { erro(ex); }
+                });
+            });
+            sentido.setOnAction(event->{
+                linhas.getSelectionModel().clearSelection();
+                texto.clear();
+                estorno.setDisable(true);
+                String inicio=sentido.getValue().equals("Entradas")?"↑":sentido.getValue().equals("Saídas")?"↓":"";
+                filtro.setPredicate(linha->linha.startsWith(inicio));
+            });
             estorno.setDisable(true);
             linhas.setPlaceholder(new Label("Nenhuma movimentação registrada."));
             linhas.setPrefSize(780,300);
             linhas.getSelectionModel().selectedIndexProperty().addListener((o,a,b)->{
                 if (b.intValue()<0) return;
-                String id=ids.get(b.intValue());
+                String id=ids.get(filtro.getSourceIndex(b.intValue()));
                 texto.setText(resumo.get(id).toString());
                 estorno.setDisable(!ativos.contains(id));
             });
             estorno.setOnAction(e->{
-                if (!confirmar("Reverter todos os itens desta operação? Para corrigir, registre novamente após o estorno.")) return;
+                if (!confirmar("Reverter todos os itens desta operação? O histórico será mantido.")) return;
                 try {
-                    Estoque.estornar(ids.get(linhas.getSelectionModel().getSelectedIndex()));
+                    Estoque.estornar(ids.get(filtro.getSourceIndex(linhas.getSelectionModel().getSelectedIndex())));
                     d.close();
                     carregar("Operação estornada.");
                 } catch (SQLException ex) { erro(ex); }
             });
-            d.getDialogPane().setContent(new VBox(10,linhas,texto,estorno));
+            d.getDialogPane().setContent(new VBox(10,sentido,linhas,texto,new HBox(12,editar,estorno)));
             d.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
             d.showAndWait();
         } catch (SQLException e) { erro(e); }

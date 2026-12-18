@@ -48,6 +48,64 @@ public final class Estoque {
                 + "BEGIN SELECT raise(ABORT,'Saldo insuficiente para esta operação'); END");
     }
 
+    public static final List<String> CATEGORIAS = List.of("Manteiga", "Leite", "Bebida Láctea", "Outros");
+
+    static void migrarCatalogo(Connection c) throws SQLException {
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE produtos ADD COLUMN categoria TEXT NOT NULL DEFAULT 'Outros'");
+            s.execute("ALTER TABLE produtos ADD COLUMN venda_centavos INTEGER");
+            s.execute("ALTER TABLE produtos ADD COLUMN minimo INTEGER");
+            s.execute("ALTER TABLE produtos ADD COLUMN foto TEXT");
+            s.execute("ALTER TABLE operacoes ADD COLUMN corrige TEXT REFERENCES operacoes(id)");
+            s.execute("CREATE INDEX revisoes ON operacoes(corrige)");
+        }
+        referencia(c,"Manteiga Grande","Manteiga de Leite Pote 500 g","Manteiga","pote",1400);
+        referencia(c,"Manteiga Pequena","Manteiga de Leite Pote 200 g","Manteiga","pote",620);
+        referencia(c,"Mussarela Barra","Queijo Mussarela Barra G","Outros","kg",2500);
+        referencia(c,"Mussarela Tubular","Queijo Mussarela Tubular","Outros","kg",2675);
+        referencia(c,null,"Leite Pasteurizado Integral Filomena","Leite","litro",360);
+        referencia(c,null,"Bebida Láctea Filomena Mor 1000 g","Bebida Láctea","embalagem",390);
+        referencia(c,null,"Queijo Mussarela Barra Pequena","Outros","kg",2875);
+        referencia(c,null,"Queijo Mussarela Trança","Outros","kg",2875);
+    }
+
+    private static void referencia(Connection c,String anterior,String nome,String categoria,String unidade,long custo) throws SQLException {
+        Integer id=null;
+        try (Statement s=c.createStatement(); ResultSet r=s.executeQuery("SELECT id,nome FROM produtos")) {
+            while (r.next()) {
+                String atual=chave(r.getString("nome"));
+                if (atual.equals(chave(nome)) || (anterior!=null && atual.equals(chave(anterior)))) {
+                    if (id!=null) throw new SQLException("Cadastros duplicados para "+nome+". Confira os nomes antes de migrar.");
+                    id=r.getInt("id");
+                }
+            }
+        }
+        if (id==null) {
+            executar(c,"INSERT INTO produtos(nome,categoria,unidade,preco,eh_por_peso) VALUES(?,?,?,?,?)",
+                    nome,categoria,unidade,custo/100.0,unidade.equals("kg"));
+        } else {
+            executar(c,"UPDATE produtos SET nome=?,categoria=?,unidade=?,preco=?,eh_por_peso=? WHERE id=?",
+                    nome,categoria,unidade,custo/100.0,unidade.equals("kg"),id);
+        }
+    }
+
+    public static void validarUnidade(String unidade,long mil) {
+        if (!unidade.equals("kg") && !unidade.equals("litro") && mil%1000!=0)
+            throw new IllegalArgumentException("Informe uma quantidade inteira para "+unidade+".");
+    }
+
+    public static long converter(long valor,long preco,String unidade,String nome) {
+        if (preco<=0) throw new IllegalArgumentException("Peça ao administrador para configurar o preço de venda de "+nome+" em Estoque → Editar.");
+        try {
+            int casas=unidade.equals("kg") || unidade.equals("litro") ? 3 : 0;
+            return BigDecimal.valueOf(valor).divide(BigDecimal.valueOf(preco),casas,RoundingMode.UNNECESSARY)
+                    .movePointRight(3).longValueExact();
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException(nome+": o valor deve corresponder a "+(unidade.equals("kg") || unidade.equals("litro")
+                    ? "uma quantidade com até três casas decimais." : "uma quantidade inteira. Confira o preço e o valor vendido."));
+        }
+    }
+
     private interface Acao { void executar(Connection c) throws SQLException; }
 
     private static void transacao(Acao acao) throws SQLException {
@@ -90,6 +148,8 @@ public final class Estoque {
                 Produto p=new Produto(r.getInt("id"),r.getString("nome"),r.getDouble("preco"),r.getBoolean("eh_por_peso"));
                 p.setUnidade(r.getString("unidade"));
                 p.setSaldo(r.getLong("saldo"));
+                p.configurar(r.getString("categoria"),r.getLong("venda_centavos"),
+                        r.getObject("minimo")==null ? null : r.getLong("minimo"));
                 lista.add(p);
             }
             return lista;
@@ -97,10 +157,17 @@ public final class Estoque {
     }
 
     public static void salvar(Produto antigo,String nome,String unidade,long preco,long inicial) throws SQLException {
+        salvar(antigo,nome,unidade,preco,inicial,antigo==null?"Outros":antigo.getCategoria(),
+                antigo==null?0:antigo.getVenda(),antigo==null?null:antigo.getMinimo());
+    }
+
+    public static void salvar(Produto antigo,String nome,String unidade,long preco,long inicial,
+                              String categoria,long venda,Long minimo) throws SQLException {
+        validarUnidade(unidade,inicial);
         String busca=chave(nome);
         if (unidade.isBlank() || preco<0 || inicial<0) throw new IllegalArgumentException("Revise unidade, preço e quantidade.");
         transacao(c -> {
-            try (Statement s=c.createStatement(); ResultSet r=s.executeQuery("SELECT * FROM saldos WHERE ativo=1")) {
+            try (Statement s=c.createStatement(); ResultSet r=s.executeQuery("SELECT * FROM saldos")) {
                 while (r.next()) {
                     if (antigo!=null && r.getInt("id")==antigo.getId()) {
                         if (r.getLong("saldo")!=0 && !unidade.equals(r.getString("unidade")))
@@ -109,11 +176,11 @@ public final class Estoque {
                 }
             }
             if (antigo!=null) {
-                executar(c,"UPDATE produtos SET nome=?,unidade=?,preco=?,eh_por_peso=? WHERE id=? AND ativo=1",
-                        nome.strip(),unidade,preco/100.0,unidade.equals("kg"),antigo.getId());
+                executar(c,"UPDATE produtos SET categoria=?,venda_centavos=?,minimo=?,nome=?,unidade=?,preco=?,eh_por_peso=? WHERE id=? AND ativo=1",
+                        categoria,venda,minimo,nome.strip(),unidade,preco/100.0,unidade.equals("kg"),antigo.getId());
             } else {
-                executar(c,"INSERT INTO produtos(nome,unidade,preco,eh_por_peso) VALUES(?,?,?,?)",
-                        nome.strip(),unidade,preco/100.0,unidade.equals("kg"));
+                executar(c,"INSERT INTO produtos(categoria,venda_centavos,minimo,nome,unidade,preco,eh_por_peso) VALUES(?,?,?,?,?,?,?)",
+                        categoria,venda,minimo,nome.strip(),unidade,preco/100.0,unidade.equals("kg"));
                 if (inicial>0) ajuste(c,ultimo(c),inicial,"Saldo inicial");
             }
         });
@@ -126,6 +193,7 @@ public final class Estoque {
     }
 
     public static void ajustar(Produto p,long saldo,String motivo) throws SQLException {
+        validarUnidade(p.getUnidade(),saldo);
         if (saldo<0 || saldo==p.getSaldo() || motivo.isBlank()) throw new SQLException("Informe um novo saldo e o motivo.");
         transacao(c -> {
             try (PreparedStatement s=c.prepareStatement("SELECT saldo FROM saldos WHERE id=? AND ativo=1 AND unidade=?")) {
@@ -151,6 +219,7 @@ public final class Estoque {
         final long mil, preco;
         public Item(Produto produto,long mil,long preco) {
             if (mil<=0 || preco<0) throw new IllegalArgumentException("Revise a quantidade e o preço.");
+            validarUnidade(produto.getUnidade(),mil);
             this.produto=produto;
             this.mil=mil;
             this.preco=preco;
@@ -196,13 +265,57 @@ public final class Estoque {
                     id,venda?"Venda":"Compra",data,venda?vendedor.strip():"Romaneio",pessoa,vendaId,detalhes);
             for (Item i:itens) {
                 int produto=i.produto.getId();
-                if (venda && i.produto.getSaldo()<i.mil)
-                    throw new SQLException("Estoque insuficiente para "+i.produto.getNome()+". Disponível: "+quantidade(i.produto.getSaldo()));
+                try (PreparedStatement consulta=c.prepareStatement("SELECT venda_centavos,saldo FROM saldos WHERE id=?")) {
+                    consulta.setInt(1,produto);
+                    try (ResultSet atual=consulta.executeQuery()) {
+                        if (venda && (atual.getLong(1)!=i.preco || i.preco<=0))
+                            throw new SQLException("Preço de venda ausente ou alterado. Reabra a conferência.");
+                        if (venda && atual.getLong(2)<i.mil)
+                    throw new SQLException("Estoque insuficiente para "+i.produto.getNome()+". Disponível: "+quantidade(atual.getLong(2)));
+                    }
+                }
                 executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos)"
                         + " SELECT ?,id,nome,unidade,?,? FROM produtos WHERE id=? AND ativo=1 AND unidade=?",
                         id,venda?-i.mil:i.mil,i.preco,produto,i.produto.getUnidade());
                 if (venda) executar(c,"INSERT INTO itens_venda(venda_id,produto_id,quantidade,subtotal) VALUES(?,?,?,?)",
                         vendaId,produto,i.mil/1000.0,subtotal(i.mil,i.preco)/100.0);
+            }
+        });
+    }
+
+    // A linha original guarda o preço praticado. Cada correção acrescenta apenas a diferença.
+    public static void corrigir(String original,int produto,String novo) throws SQLException {
+        transacao(c -> {
+            String sql="SELECT o.venda,m.*,p.unidade atual,p.ativo,m.delta+coalesce((SELECT sum(x.delta) "
+                    +"FROM movimentos x JOIN operacoes a ON a.id=x.operacao WHERE a.corrige=o.id AND x.produto=m.produto),0) efetivo "
+                    +"FROM operacoes o JOIN movimentos m ON m.operacao=o.id JOIN produtos p ON p.id=m.produto "
+                    +"WHERE o.id=? AND m.produto=? AND o.tipo IN ('Compra','Venda') "
+                    +"AND NOT EXISTS(SELECT 1 FROM operacoes WHERE estorna=o.id)";
+            try (PreparedStatement consulta=c.prepareStatement(sql)) {
+                consulta.setString(1,original);
+                consulta.setInt(2,produto);
+                try (ResultSet r=consulta.executeQuery()) {
+                    if (!r.next() || !r.getBoolean("ativo")) throw new SQLException("Operação ou produto indisponível.");
+                    String unidade=r.getString("unidade");
+                    if (!unidade.equals(r.getString("atual"))) throw new SQLException("Unidade diferente da original.");
+                    int venda=r.getInt("venda");
+                    long preco=r.getLong("preco_centavos");
+                    long anterior=r.getLong("efetivo");
+                    long alvo=venda==0?numero(novo,3):-converter(numero(novo,2),preco,unidade,r.getString("nome"));
+                    validarUnidade(unidade,alvo);
+                    if (alvo==anterior) return;
+                    if (alvo==0) throw new SQLException("Para cancelar a operação inteira, use Estornar.");
+                    String id=UUID.randomUUID().toString();
+                    executar(c,"INSERT INTO operacoes(id,tipo,data,motivo,corrige) VALUES(?,'Correção',?,?,?)",
+                            id,LocalDateTime.now().toString(),"Operação "+original,original);
+                    executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos) VALUES(?,?,?,?,?,?)",
+                            id,produto,r.getString("nome"),unidade,alvo-anterior,preco);
+                    if (venda!=0) {
+                        executar(c,"UPDATE itens_venda SET quantidade=?,subtotal=? WHERE venda_id=? AND produto_id=?",
+                                -alvo/1000.0,subtotal(-alvo,preco)/100.0,venda,produto);
+                        executar(c,"UPDATE vendas SET total=(SELECT round(sum(subtotal),2) FROM itens_venda WHERE venda_id=?) WHERE id=?",venda,venda);
+                    }
+                }
             }
         });
     }
@@ -221,7 +334,9 @@ public final class Estoque {
                 }
             }
             executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos)"
-                    + " SELECT ?,produto,nome,unidade,-delta,preco_centavos FROM movimentos WHERE operacao=?",id,original);
+                    + " SELECT ?,m.produto,m.nome,m.unidade,-sum(m.delta),m.preco_centavos FROM movimentos m"
+                    + " JOIN operacoes o ON o.id=m.operacao WHERE o.id=? OR o.corrige=? GROUP BY m.produto HAVING sum(m.delta)<>0",
+                    id,original,original);
         });
     }
 

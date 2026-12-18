@@ -10,7 +10,14 @@ public class GerenciadorBanco {
     private static final String URL = "jdbc:sqlite:" + ARQUIVO;
 
     public static Connection conectar() throws SQLException {
-        return DriverManager.getConnection(URL);
+        Connection conn = DriverManager.getConnection(URL);
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute("PRAGMA foreign_keys=ON");
+            return conn;
+        } catch (SQLException ex) {
+            conn.close();
+            throw ex;
+        }
     }
 
     public static void inicializarBanco() {
@@ -67,7 +74,11 @@ public class GerenciadorBanco {
             try (var rs = stmt.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='movimentos'")) {
                 instalar = rs.getInt(1) == 0;
             }
-            if (instalar && new java.io.File(ARQUIVO).length() > 0) {
+            boolean migrar;
+            try (var rs = stmt.executeQuery("SELECT COUNT(*) FROM pragma_table_info('produtos') WHERE name='categoria'")) {
+                migrar = rs.getInt(1) == 0;
+            }
+            if ((instalar || migrar) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -89,23 +100,14 @@ public class GerenciadorBanco {
             try { stmt.execute("ALTER TABLE fechamentos_boletos ADD COLUMN boletos_credito REAL DEFAULT 0"); } catch (Exception e) {}
             try { stmt.execute("ALTER TABLE fechamentos_boletos ADD COLUMN total_creditos REAL DEFAULT 0"); } catch (Exception e) {}
 
-            inserirProdutosPadrao(stmt);
+
             if (instalar) Estoque.instalar(stmt);
+            if (migrar) Estoque.migrarCatalogo(conn);
             conn.commit();
             
             System.out.println("Banco de dados SQLite inicializado e atualizado com sucesso!");
         } catch (SQLException e) {
             throw new IllegalStateException("Não foi possível preparar o banco: " + e.getMessage(), e);
-        }
-    }
-
-    private static void inserirProdutosPadrao(Statement stmt) throws SQLException {
-        var rs = stmt.executeQuery("SELECT COUNT(*) FROM produtos");
-        if (rs.next() && rs.getInt(1) == 0) {
-            stmt.execute("INSERT INTO produtos (nome, preco, eh_por_peso) VALUES ('Mussarela Barra', 110.00, 0);");
-            stmt.execute("INSERT INTO produtos (nome, preco, eh_por_peso) VALUES ('Mussarela Tubular', 81.00, 0);");
-            stmt.execute("INSERT INTO produtos (nome, preco, eh_por_peso) VALUES ('Manteiga Pequena', 47.50, 0);");
-            stmt.execute("INSERT INTO produtos (nome, preco, eh_por_peso) VALUES ('Manteiga Grande', 41.00, 0);");
         }
     }
 }

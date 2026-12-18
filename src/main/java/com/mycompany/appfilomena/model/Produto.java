@@ -4,6 +4,18 @@ public class Produto {
     private int id;
     private String unidade;
     private long saldo;
+    private String categoria;
+    private long venda;
+    private Long minimo;
+
+    public String getCategoria() { return categoria; }
+    public long getVenda() { return venda; }
+    public Long getMinimo() { return minimo; }
+    public void configurar(String categoria, long venda, Long minimo) {
+        this.categoria = categoria;
+        this.venda = venda;
+        this.minimo = minimo;
+    }
 
     public String getUnidade() { return unidade; }
     public void setUnidade(String unidade) { this.unidade = unidade; }
