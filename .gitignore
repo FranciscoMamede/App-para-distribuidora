@@ -1,0 +1,44 @@
+# Java, JavaFX e Maven
+target/
+build/
+dist/
+out/
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+.javafx/
+dependency-reduced-pom.xml
+pom.xml.versionsBackup
+release.properties
+
+# NetBeans e configurações locais
+nbproject/private/
+nbactions-*.local.xml
+nb-configuration-private.xml
+.env
+.env.*
+!.env.example
+*.local.properties
+*.jks
+*.p12
+*.key
+
+# SQLite local e arquivos auxiliares
+*.[dD][bB]
+*.[sS][qQ][lL][iI][tT][eE]
+*.[sS][qQ][lL][iI][tT][eE]3
+*-wal
+*-shm
+*-journal
+
+# Temporários e sistema
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Banco de demonstração do AppFilomena
+!/filomena.db

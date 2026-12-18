@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane id="AnchorPane" prefHeight="580.0" prefWidth="950.0" style="-fx-background-color: #fdfaf0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaFuncionarioController">
+   <children>
+      <HBox alignment="CENTER_LEFT" prefHeight="70.0" style="-fx-background-color: #f0c413; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 5);" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+         <children>
+            <Label text="👤 Acerto Diário de Funcionário / Vendedor" textFill="#0f172a">
+               <font><Font name="System Bold" size="22.0" /></font>
+            </Label>
+         </children>
+         <padding><Insets left="25.0" right="25.0" /></padding>
+      </HBox>
+
+      <HBox spacing="20.0" AnchorPane.bottomAnchor="20.0" AnchorPane.leftAnchor="25.0" AnchorPane.rightAnchor="25.0" AnchorPane.topAnchor="90.0">
+         <children>
+            <ScrollPane fitToWidth="true" HBox.hgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
+               <content>
+                  <VBox spacing="25.0" style="-fx-padding: 5 15 15 5;">
+                     <children>
+                        
+                        <VBox spacing="10.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #0f172a #e2e8f0 #e2e8f0 #e2e8f0;">
+                           <padding><Insets bottom="20.0" left="20.0" right="20.0" top="15.0" /></padding>
+                           <children>
+                              <Label text="Identificação do Vendedor" textFill="#475569" style="-fx-font-weight: bold; -fx-font-size: 14px;" />
+                              <TextField fx:id="txtNomeVendedor" promptText="Nome do funcionário (ex: João Silva)" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 40; -fx-prompt-text-fill: #94a3b8; -fx-font-size: 14px;" />
+                           </children>
+                        </VBox>
+                        
+                        <VBox spacing="0.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #10b981 #e2e8f0 #e2e8f0 #e2e8f0;">
+                           <children>
+                              <HBox alignment="CENTER_LEFT" prefHeight="45.0" style="-fx-background-color: #f0fdf4; -fx-background-radius: 9 9 0 0; -fx-padding: 0 20;">
+                                 <children><Label text="💵 Valores Recebidos na Rua (Entradas)" textFill="#16a34a" style="-fx-font-weight: bold; -fx-font-size: 14px;" /></children>
+                              </HBox>
+                              <GridPane hgap="15.0" vgap="15.0" style="-fx-padding: 20;">
+                                 <children>
+                                    <VBox GridPane.columnIndex="0" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Dinheiro:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtDinheiro" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="1" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Pix:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtPix" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="2" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Moeda:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtMoeda" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="0" GridPane.rowIndex="1" spacing="4.0">
+                                       <Label text="Cheque:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtCheque" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="1" GridPane.rowIndex="1" spacing="4.0">
+                                       <Label text="Notinha:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtNotinha" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+
+                        <VBox spacing="0.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #f0c413 #e2e8f0 #e2e8f0 #e2e8f0;">
+                           <children>
+                              <HBox alignment="CENTER_LEFT" prefHeight="45.0" style="-fx-background-color: #fffbeb; -fx-background-radius: 9 9 0 0; -fx-padding: 0 20;">
+                                 <children><Label text="🛒 Venda de Produtos (Valor Total em R$)" textFill="#ca8a04" style="-fx-font-weight: bold; -fx-font-size: 14px;" /></children>
+                              </HBox>
+                              <GridPane hgap="15.0" vgap="15.0" style="-fx-padding: 20;">
+                                 <children>
+                                    <VBox GridPane.columnIndex="0" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Manteiga:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtManteiga" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="1" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Leite:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtLeite" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="2" GridPane.rowIndex="0" spacing="4.0">
+                                       <Label text="Bebida Láctea:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtBebida" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                    <VBox GridPane.columnIndex="0" GridPane.rowIndex="1" spacing="4.0">
+                                       <Label text="Outros:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                       <TextField fx:id="txtOutros" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                    </VBox>
+                                 </children>
+                              </GridPane>
+                           </children>
+                        </VBox>
+
+                        <VBox spacing="0.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 15, 0, 0, 8); -fx-border-width: 3 1 1 1; -fx-border-color: #ef4444 #e2e8f0 #e2e8f0 #e2e8f0;">
+                           <children>
+                              <HBox alignment="CENTER_LEFT" prefHeight="45.0" style="-fx-background-color: #fef2f2; -fx-background-radius: 9 9 0 0; -fx-padding: 0 20;">
+                                 <children><Label text="💸 Gastos Operacionais da Rota (Saídas)" textFill="#ef4444" style="-fx-font-weight: bold; -fx-font-size: 14px;" /></children>
+                              </HBox>
+                              <VBox spacing="15.0" style="-fx-padding: 20;">
+                                 <children>
+                                    <HBox spacing="10.0" alignment="BOTTOM_LEFT">
+                                       <children>
+                                          <VBox HBox.hgrow="ALWAYS" spacing="4.0">
+                                              <Label text="Motivo:" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                              <TextField fx:id="txtMotivoGasto" promptText="ex: Gasolina, Almoço..." style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38;"/>
+                                          </VBox>
+                                          <VBox spacing="4.0">
+                                              <Label text="Valor (R$):" textFill="#64748b" style="-fx-font-size: 12px;"/>
+                                              <TextField fx:id="txtValorGasto" prefWidth="120.0" promptText="0,00" style="-fx-background-radius: 8; -fx-border-color: #cbd5e1; -fx-border-radius: 8; -fx-pref-height: 38; -fx-font-weight: bold;"/>
+                                          </VBox>
+                                          <Button mnemonicParsing="false" onAction="#adicionarGasto" prefHeight="38.0" style="-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 8; -fx-padding: 0 15;" text="Adicionar" />
+                                       </children>
+                                    </HBox>
+                                    
+                                    <VBox fx:id="containerGastos" spacing="5.0" style="-fx-padding: 10; -fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8; -fx-min-height: 80;" />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
+
+                     </children>
+                  </VBox>
+               </content>
+            </ScrollPane>
+
+            <VBox prefWidth="320.0" spacing="15.0" style="-fx-background-color: #ffffff; -fx-background-radius: 12; -fx-padding: 25; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 10, 0, 0, 4); -fx-border-color: #e2e8f0; -fx-border-radius: 12; -fx-border-width: 1 1 1 1;">
+               <children>
+                  <Label text="📊 Resumo Geral do Acerto" textFill="#0f172a"><font><Font name="System Bold" size="18.0" /></font></Label>
+                  <Region prefHeight="10.0" />
+                  
+                  <HBox alignment="CENTER_LEFT"><Label text="Venda de Produtos:" textFill="#64748b"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalProdutos" text="R$ 0,00" textFill="#ca8a04" style="-fx-font-weight: bold;"/></HBox>
+                  <HBox alignment="CENTER_LEFT"><Label text="Total Recebido (Rua):" textFill="#64748b"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalRecebido" text="R$ 0,00" textFill="#16a34a" style="-fx-font-weight: bold;"/></HBox>
+                  <HBox alignment="CENTER_LEFT"><Label text="Total Saídas (Gastos):" textFill="#64748b"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalGastos" text="R$ 0,00" textFill="#ef4444" style="-fx-font-weight: bold;"/></HBox>
+                  
+                  <Region prefHeight="10.0" />
+                  <Region prefHeight="1.0" style="-fx-background-color: #e2e8f0;" />
+                  <Region prefHeight="10.0" />
+                  
+                  <VBox spacing="5.0" style="-fx-background-color: #f8fafc; -fx-padding: 15; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;">
+                      <Label text="💰 Saldo Líquido do Caixa:" textFill="#0f172a"><font><Font name="System Bold" size="13.0"/></font></Label>
+                      <Label fx:id="lblLiquido" text="R$ 0,00" textFill="#0f172a"><font><Font name="System Bold" size="30.0" /></font></Label>
+                  </VBox>
+                  
+                  <Region VBox.vgrow="ALWAYS" />
+                  <Button mnemonicParsing="false" prefHeight="50.0" maxWidth="Infinity" style="-fx-background-color: #f0c413; -fx-text-fill: #0f172a; -fx-cursor: hand; -fx-font-weight: bold; -fx-font-size: 15px; -fx-background-radius: 8;" text="💾 FINALIZAR ACERTO DIÁRIO" />
+               </children>
+            </VBox>
+
+         </children>
+      </HBox>
+   </children>
+</AnchorPane>

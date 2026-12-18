@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="700.0" prefWidth="1100.0" style="-fx-background-color: #fdfaf0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaInicialController">
+   
+   <top>
+      <HBox alignment="CENTER_LEFT" prefHeight="90.0" style="-fx-background-color: #0f172a; -fx-background-radius: 15 15 0 0; -fx-border-radius: 15 15 0 0; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 10, 0, 0, 5);" BorderPane.alignment="CENTER">
+         <padding><Insets bottom="15.0" left="30.0" right="30.0" top="15.0" /></padding>
+         <children>
+            <ImageView fitHeight="65.0" fitWidth="65.0" pickOnBounds="true" preserveRatio="true">
+               <image><Image url="@images/logo_filomena.png" /></image>
+            </ImageView>
+            <VBox alignment="CENTER_LEFT" spacing="2.0">
+               <HBox.margin><Insets left="15.0" /></HBox.margin>
+               <children>
+                  <Label text="FILOMENA 2.0" textFill="#f0c413"><font><Font name="System Bold" size="28.0" /></font></Label>
+                  <Label text="PAINEL DE CONTROLE DE DISTRIBUIÇÃO" textFill="WHITE"><font><Font size="11.0" /></font></Label>
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblDataHoje" alignment="CENTER_RIGHT" text="DATA HOJE" textFill="WHITE">
+               <font><Font name="System Bold" size="14.0" /></font>
+               <HBox.margin><Insets right="10.0" /></HBox.margin>
+            </Label>
+         </children>
+      </HBox>
+   </top>
+
+   <left>
+      <VBox alignment="TOP_CENTER" prefWidth="120.0" spacing="25.0" style="-fx-background-color: #ffffff; -fx-border-color: #f0c413; -fx-border-width: 0 2 0 0; -fx-background-radius: 15 0 0 15; -fx-border-radius: 15 0 0 15; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 10, 0, 0, 0);" BorderPane.alignment="CENTER">
+         <padding><Insets top="30.0" /></padding>
+         <children>
+            <Button mnemonicParsing="false" onAction="#carregarDashboard" style="-fx-background-color: transparent; -fx-cursor: hand;">
+               <graphic>
+                  <VBox alignment="CENTER" spacing="4.0">
+                     <children>
+                        <Label fx:id="icoHome" text="🏠" textFill="#f0c413"><font><Font size="26.0" /></font></Label>
+                        <Label fx:id="lblHome" text="Home" textFill="#0f172a"><font><Font name="System Bold" size="12.0" /></font></Label>
+                     </children>
+                  </VBox>
+               </graphic>
+            </Button>
+            
+            <Button mnemonicParsing="false" onAction="#abrirTelaVendas" style="-fx-background-color: transparent; -fx-cursor: hand;">
+               <graphic>
+                  <VBox alignment="CENTER" spacing="4.0">
+                     <children>
+                        <Label fx:id="icoVendas" text="🛒" textFill="#475569"><font><Font size="26.0" /></font></Label>
+                        <Label fx:id="lblVendas" text="Operações" textFill="#475569"><font><Font size="12.0" /></font></Label>
+                     </children>
+                  </VBox>
+               </graphic>
+            </Button>
+
+            <Button mnemonicParsing="false" onAction="#abrirTelaBoletos" style="-fx-background-color: transparent; -fx-cursor: hand;">
+               <graphic>
+                  <VBox alignment="CENTER" spacing="4.0">
+                     <children>
+                        <Label fx:id="icoBoletos" text="💵" textFill="#475569"><font><Font size="26.0" /></font></Label>
+                        <Label fx:id="lblBoletos" text="Financeiro" textFill="#475569"><font><Font size="12.0" /></font></Label>
+                     </children>
+                  </VBox>
+               </graphic>
+            </Button>
+
+            <Button mnemonicParsing="false" onAction="#abrirTelaFuncionario" style="-fx-background-color: transparent; -fx-cursor: hand;">
+               <graphic>
+                  <VBox alignment="CENTER" spacing="4.0">
+                     <children>
+                        <Label fx:id="icoFuncionario" text="👤" textFill="#475569"><font><Font size="26.0" /></font></Label>
+                        <Label fx:id="lblFuncionario" text="Acerto" textFill="#475569"><font><Font size="12.0" /></font></Label>
+                     </children>
+                  </VBox>
+               </graphic>
+            </Button>
+
+            <Button mnemonicParsing="false" onAction="#abrirTelaHistorico" style="-fx-background-color: transparent; -fx-cursor: hand;">
+               <graphic>
+                  <VBox alignment="CENTER" spacing="4.0">
+                     <children>
+                        <Label fx:id="icoHistorico" text="📊" textFill="#475569"><font><Font size="26.0" /></font></Label>
+                        <Label fx:id="lblHistorico" text="Relatórios" textFill="#475569"><font><Font size="12.0" /></font></Label>
+                     </children>
+                  </VBox>
+               </graphic>
+            </Button>
+         </children>
+      </VBox>
+   </left>
+
+   <center>
+      <AnchorPane fx:id="mainContentArea" BorderPane.alignment="CENTER" />
+   </center>
+</BorderPane>

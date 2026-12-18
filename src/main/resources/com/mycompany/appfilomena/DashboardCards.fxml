@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.text.Font?>
+
+<StackPane prefHeight="610.0" prefWidth="980.0" style="-fx-background-color: #fdfaf0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaInicialController">
+   <children>
+      
+      <Region opacity="0.12" style="-fx-background-image: url('/com/mycompany/appfilomena/images/fundo_home.png'); -fx-background-size: cover; -fx-background-position: center;" maxWidth="5000.0" maxHeight="5000.0" />
+      
+      <GridPane alignment="CENTER" hgap="40.0" vgap="40.0">
+         <children>
+            
+            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaVendas" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Adicionar Romaneio&#10;Crie novas ordens de distribuição" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="0" GridPane.rowIndex="0">
+               <graphic><Label text="🛒" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
+               <font><Font name="System Bold" size="20.0" /></font>
+            </Button>
+
+            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaBoletos" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Relação de Boletos&#10;Gerencie contas e faturas" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="0">
+               <graphic><Label text="📄" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
+               <font><Font name="System Bold" size="20.0" /></font>
+            </Button>
+
+            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaGastos" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Lançar Gastos&#10;Registre despesas operacionais" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="0" GridPane.rowIndex="1">
+               <graphic><Label text="💸" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
+               <font><Font name="System Bold" size="20.0" /></font>
+            </Button>
+
+            <Button contentDisplay="TOP" mnemonicParsing="false" onAction="#abrirTelaHistorico" prefHeight="170.0" prefWidth="380.0" style="-fx-background-color: #ffffff; -fx-background-radius: 15; -fx-border-color: #f0c413; -fx-border-radius: 15; -fx-border-width: 1.5; -fx-cursor: hand; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 15, 0, 0, 5);" text="Histórico&#10;Análise de dados e relatórios" textAlignment="CENTER" textFill="#0f172a" GridPane.columnIndex="1" GridPane.rowIndex="1">
+               <graphic><Label text="📊" textFill="#f0c413"><font><Font size="42.0" /></font></Label></graphic>
+               <font><Font name="System Bold" size="20.0" /></font>
+            </Button>
+
+         </children>
+      </GridPane>
+   </children>
+</StackPane>
