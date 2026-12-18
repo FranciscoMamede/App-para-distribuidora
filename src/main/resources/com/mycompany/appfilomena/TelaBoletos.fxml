@@ -1,113 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.AnchorPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.text.Font?>
-
-<AnchorPane id="AnchorPane" prefHeight="580.0" prefWidth="950.0" style="-fx-background-color: #fdfaf0;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaBoletosController">
-   <children>
-      <HBox alignment="CENTER_LEFT" prefHeight="60.0" style="-fx-background-color: #f0c413;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-         <children>
-            <Label text="Fechamento e Relação de Boletos" textFill="#0f172a">
-               <font><Font name="System Bold" size="20.0" /></font>
-            </Label>
-            <Region HBox.hgrow="ALWAYS" />
-            <Button mnemonicParsing="false" onAction="#voltarParaMenu" prefHeight="30.0" prefWidth="90.0" style="-fx-background-color: #0f172a; -fx-text-fill: white; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 5;" text="⬅ Voltar" />
-         </children>
-         <padding><Insets left="20.0" right="20.0" /></padding>
-      </HBox>
-
-      <VBox layoutY="60.0" style="-fx-background-color: #ffffff; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 5, 0, 0, 2);" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
-         <children>
-            <HBox alignment="CENTER_LEFT" prefHeight="60.0" spacing="15.0">
-               <children>
-                  <TextField fx:id="txtEstabelecimento" prefHeight="35.0" prefWidth="380.0" promptText="Nome do Estabelecimento (Autocomplete ativo)" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  <TextField fx:id="txtValorBoleto" prefHeight="35.0" prefWidth="130.0" promptText="R$ Valor" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  <Button mnemonicParsing="false" onAction="#adicionarBoleto" prefHeight="35.0" prefWidth="110.0" style="-fx-background-color: #10b981; -fx-text-fill: white; -fx-cursor: hand; -fx-font-weight: bold; -fx-background-radius: 5;" text="➕ Adicionar" />
-               </children>
-               <padding><Insets left="20.0" right="20.0" /></padding>
-            </HBox>
-         </children>
-      </VBox>
-
-      <HBox spacing="15.0" AnchorPane.bottomAnchor="90.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0" AnchorPane.topAnchor="135.0">
-         <children>
-            <VBox HBox.hgrow="ALWAYS" style="-fx-background-color: #ffffff; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 10, 0, 0, 4);">
-               <children>
-                  <Label text="Relação de Boletos Lançados:" textFill="#475569" style="-fx-font-weight: bold; -fx-padding: 10 15 5 15;" />
-                  <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: #ffffff;">
-                     <content>
-                        <VBox fx:id="containerBoletos" spacing="5.0" style="-fx-padding: 5 10;" />
-                     </content>
-                  </ScrollPane>
-               </children>
-            </VBox>
-
-            <VBox prefWidth="260.0" spacing="8.0" style="-fx-background-color: #ffffff; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 10, 0, 0, 4); -fx-padding: 12;">
-               <children>
-                  <Label text="Créditos (Entradas)" textFill="#0f172a"><font><Font name="System Bold" size="14.0" /></font></Label>
-                  
-                  <VBox spacing="2.0">
-                     <Label text="Depósito:" textFill="#64748b"><font><Font size="11.0" /></font></Label>
-                     <TextField fx:id="txtDeposito" prefHeight="28.0" promptText="0,00" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  </VBox>
-                  <VBox spacing="2.0">
-                     <Label text="Pix:" textFill="#64748b"><font><Font size="11.0" /></font></Label>
-                     <TextField fx:id="txtPix" prefHeight="28.0" promptText="0,00" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  </VBox>
-                  <VBox spacing="2.0">
-                     <Label text="Cheque:" textFill="#64748b"><font><Font size="11.0" /></font></Label>
-                     <TextField fx:id="txtCheque" prefHeight="28.0" promptText="0,00" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  </VBox>
-                  <VBox spacing="2.0">
-                     <Label text="Boletos:" textFill="#64748b"><font><Font size="11.0" /></font></Label>
-                     <TextField fx:id="txtBoletoCredito" prefHeight="28.0" promptText="0,00" style="-fx-border-color: #cbd5e1; -fx-border-radius: 5;" />
-                  </VBox>
-
-                  <Region VBox.vgrow="ALWAYS" />
-                  
-                  <HBox alignment="CENTER_LEFT">
-                     <children>
-                        <Label text="Subtotal Relação:" textFill="#64748b"><font><Font size="12.0" /></font></Label>
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Label fx:id="lblTotalRelacao" text="R$ 0,00" textFill="#0f172a" style="-fx-font-weight: bold;" />
-                     </children>
-                  </HBox>
-                  <HBox alignment="CENTER_LEFT">
-                     <children>
-                        <Label text="Subtotal Créditos:" textFill="#64748b"><font><Font size="12.0" /></font></Label>
-                        <Region HBox.hgrow="ALWAYS" />
-                        <Label fx:id="lblTotalCreditos" text="R$ 0,00" textFill="#10b981" style="-fx-font-weight: bold;" />
-                     </children>
-                  </HBox>
-               </children>
-            </VBox>
-         </children>
-      </HBox>
-
-      <HBox alignment="CENTER_RIGHT" prefHeight="75.0" style="-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 1 0 0 0;" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
-         <children>
-            <Button mnemonicParsing="false" onAction="#salvarFechamentoNoBanco" prefHeight="45.0" prefWidth="180.0" style="-fx-background-color: #f0c413; -fx-text-fill: #0f172a; -fx-cursor: hand; -fx-font-weight: bold; -fx-font-size: 14px; -fx-background-radius: 6;" text="💾 SALVAR CAIXA" />
-            <VBox HBox.hgrow="ALWAYS" />
-            <VBox alignment="CENTER_RIGHT">
-               <children>
-                  <Label text="TOTAL GERAL:" textFill="#64748b">
-                     <font><Font name="System Bold" size="11.0" /></font>
-                  </Label>
-                  <Label fx:id="lblTotalGeral" text="R$ 0,00" textFill="#0f172a">
-                     <font><Font name="System Bold" size="24.0" /></font>
-                  </Label>
-               </children>
-            </VBox>
-         </children>
-         <padding><Insets left="20.0" right="20.0" /></padding>
-      </HBox>
-   </children>
-</AnchorPane>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaBoletosController"
+      styleClass="pagina" spacing="16" prefWidth="980" prefHeight="700">
+    <Label text="Fechamento e relação de boletos" styleClass="cabecalho"/>
+    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="bloco">
+        <TextField fx:id="txtEstabelecimento" promptText="Nome do estabelecimento" HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="txtValorBoleto" promptText="Valor (R$)" prefWidth="156" onAction="#adicionarBoleto"/>
+        <Button text="Adicionar" onAction="#adicionarBoleto" styleClass="primario"/>
+    </HBox>
+    <HBox spacing="16" VBox.vgrow="ALWAYS">
+        <VBox spacing="12" styleClass="bloco" HBox.hgrow="ALWAYS">
+            <Label text="Boletos lançados" styleClass="forte"/>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" prefWidth="530">
+                <VBox fx:id="containerBoletos"/>
+            </ScrollPane>
+            <HBox><Label text="Subtotal da relação"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalRelacao" text="R$ 0,00" styleClass="forte"/></HBox>
+        </VBox>
+        <VBox spacing="12" styleClass="bloco" minWidth="310" prefWidth="310">
+            <Label text="Créditos (R$)" styleClass="forte"/>
+            <Label text="Depósito"/><TextField fx:id="txtDeposito" promptText="0,00"/>
+            <Label text="PIX"/><TextField fx:id="txtPix" promptText="0,00"/>
+            <Label text="Cheque"/><TextField fx:id="txtCheque" promptText="0,00"/>
+            <Label text="Boletos"/><TextField fx:id="txtBoletoCredito" promptText="0,00"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <HBox><Label text="Subtotal"/><Region HBox.hgrow="ALWAYS"/><Label fx:id="lblTotalCreditos" text="R$ 0,00" styleClass="forte"/></HBox>
+        </VBox>
+    </HBox>
+    <HBox alignment="CENTER_LEFT" spacing="18">
+        <Label text="Total geral" styleClass="forte"/><Label fx:id="lblTotalGeral" text="R$ 0,00" styleClass="valor"/>
+        <Region HBox.hgrow="ALWAYS"/><Button text="Salvar caixa" onAction="#salvarFechamentoNoBanco" styleClass="primario"/>
+    </HBox>
+</VBox>

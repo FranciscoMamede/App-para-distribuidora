@@ -1,98 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.layout.AnchorPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
-
-<AnchorPane id="AnchorPane" prefHeight="650.0" prefWidth="950.0" style="-fx-background-color: #f8fafc;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaVendasController">
-   <children>
-      <HBox alignment="CENTER_LEFT" prefHeight="70.0" prefWidth="950.0" style="-fx-background-color: #f0c413;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-         <children>
-            <Label text="Filomena 2.0 - Novo Romaneio de Compra" textFill="#0f172a">
-               <font>
-                  <Font name="System Bold" size="20.0" />
-               </font>
-            </Label>
-            <VBox HBox.hgrow="ALWAYS" />
-            <Button text="Adicionar produto" onAction="#adicionar" style="-fx-padding:10 16;"/><VBox prefWidth="14"/>
-            <Button mnemonicParsing="false" onAction="#voltarParaMenu" prefHeight="35.0" prefWidth="100.0" style="-fx-background-color: #0f172a; -fx-text-fill: white; -fx-background-radius: 5; -fx-cursor: hand; -fx-font-weight: bold;" text="⬅ Voltar">
-               <HBox.margin>
-                  <Insets right="20.0" />
-               </HBox.margin>
-            </Button>
-         </children>
-         <padding>
-            <Insets left="20.0" />
-         </padding>
-      </HBox>
-      
-      <HBox alignment="CENTER_LEFT" layoutY="70.0" prefHeight="40.0" prefWidth="950.0" style="-fx-background-color: #e2e8f0; -fx-border-color: #cbd5e1; -fx-border-width: 0 0 1 0;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
-         <children>
-            <Label prefWidth="350.0" text="DESCRIÇÃO DO PRODUTO" textFill="#475569">
-               <font>
-                  <Font name="System Bold" size="13.0" />
-               </font>
-            </Label>
-            <Label alignment="CENTER" prefWidth="150.0" text="CUSTO UNIT." textFill="#475569">
-               <font>
-                  <Font name="System Bold" size="13.0" />
-               </font>
-            </Label>
-            <Label alignment="CENTER" prefWidth="180.0" text="QTD / UNIDADES" textFill="#475569">
-               <font>
-                  <Font name="System Bold" size="13.0" />
-               </font>
-            </Label>
-            <Label alignment="CENTER_RIGHT" prefWidth="180.0" text="VALOR TOTAL" textFill="#475569">
-               <font>
-                  <Font name="System Bold" size="13.0" />
-               </font>
-            </Label>
-         </children>
-         <padding>
-            <Insets left="30.0" right="30.0" />
-         </padding>
-      </HBox>
-      
-      <ScrollPane fitToWidth="true" layoutY="110.0" prefHeight="440.0" prefWidth="950.0" style="-fx-background-color: transparent; -fx-background: #ffffff;" AnchorPane.bottomAnchor="100.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="110.0">
-         <content>
-            <VBox fx:id="containerLinhasProdutos" style="-fx-background-color: #ffffff;" />
-         </content>
-      </ScrollPane>
-      
-      <HBox alignment="CENTER_RIGHT" layoutY="550.0" prefHeight="100.0" prefWidth="950.0" style="-fx-background-color: #f1f5f9; -fx-border-color: #cbd5e1; -fx-border-width: 1 0 0 0;" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
-         <children>
-            <VBox alignment="CENTER_LEFT" prefHeight="100.0" prefWidth="300.0" HBox.hgrow="ALWAYS">
-               <children>
-                  <Label text="TOTAL GERAL:" textFill="#64748b">
-                     <font>
-                        <Font name="System Bold" size="14.0" />
-                     </font>
-                  </Label>
-                  <Label fx:id="lblTotalVenda" text="R$ 0,00" textFill="#0f172a">
-                     <font>
-                        <Font name="System Bold" size="32.0" />
-                     </font>
-                  </Label>
-               </children>
-               <padding>
-                  <Insets left="30.0" />
-               </padding>
-            </VBox>
-            <Button fx:id="btnFinalizar" mnemonicParsing="false" onAction="#finalizarVenda" prefHeight="55.0" prefWidth="240.0" style="-fx-background-color: #0f172a; -fx-background-radius: 6; -fx-text-fill: white; -fx-cursor: hand;" text="FINALIZAR COMPRA">
-               <font>
-                  <Font name="System Bold" size="16.0" />
-               </font>
-               <HBox.margin>
-                  <Insets right="30.0" />
-               </HBox.margin>
-            </Button>
-         </children>
-      </HBox>
-   </children>
-</AnchorPane>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaVendasController"
+      styleClass="pagina" spacing="16" prefWidth="980" prefHeight="700">
+    <HBox alignment="CENTER_LEFT">
+        <Label text="Romaneio de compra" styleClass="cabecalho"/>
+        <Region HBox.hgrow="ALWAYS"/><Button text="Adicionar produto" onAction="#adicionar"/>
+    </HBox>
+    <HBox styleClass="colunas">
+        <Label text="Produto" prefWidth="350"/>
+        <Label text="Custo unitário" prefWidth="150" alignment="CENTER"/>
+        <Label text="Quantidade" prefWidth="180" alignment="CENTER"/>
+        <Label text="Valor total" prefWidth="180" alignment="CENTER_RIGHT"/>
+    </HBox>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+        <VBox fx:id="containerLinhasProdutos"/>
+    </ScrollPane>
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <Label text="Total geral" styleClass="forte"/><Label fx:id="lblTotalVenda" text="R$ 0,00" styleClass="valor"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="btnFinalizar" text="Finalizar compra" styleClass="primario" onAction="#finalizarVenda"/>
+    </HBox>
+</VBox>

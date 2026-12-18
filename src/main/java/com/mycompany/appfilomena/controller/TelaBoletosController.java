@@ -14,7 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import java.util.stream.Collectors;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import com.mycompany.appfilomena.database.Estoque;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -38,15 +40,12 @@ public class TelaBoletosController implements Initializable {
     @FXML private Label lblTotalCreditos;
     @FXML private Label lblTotalGeral;
 
-    private double somaRelacao = 0.0;
     private List<BoletoTemporario> listaBoletosDaSessao = new ArrayList<>();
     private List<String> listaNomesCadastrados = new ArrayList<>();
-    private ContextMenu menuAutocomplete = new ContextMenu();
     private DecimalFormat formatadorMoeda;
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        GerenciadorBanco.inicializarBanco(); // FORÇA A ATUALIZAÇÃO DO BANCO AO ABRIR A TELA
         configurarFormatador();
         carregarNomesDoBanco();
         configurarAutocomplete();
@@ -67,188 +66,224 @@ public class TelaBoletosController implements Initializable {
         txtBoletoCredito.textProperty().addListener((obs, old, novo) -> recalcularTotais());
     }
 
-    private double lerValorCampo(TextField campo) {
+    private long lerValorCampo(TextField campo) {
         String texto = campo.getText();
-        if (texto == null || texto.trim().isEmpty()) return 0.0;
-        try {
-            String limpo = texto.trim().replace(".", "").replace(",", ".");
-            return Double.parseDouble(limpo);
-        } catch (NumberFormatException e) {
-            return 0.0;
-        }
+        return texto == null || texto.isBlank() ? 0L : Estoque.numero(texto, 2);
+    }
+
+    private String moeda(long centavos) {
+        return "R$ " + formatadorMoeda.format(BigDecimal.valueOf(centavos, 2));
+    }
+
+    private long totalRelacao() {
+        long total = 0;
+        for (BoletoTemporario boleto : listaBoletosDaSessao)
+            total = Math.addExact(total, boleto.valorCentavos);
+        return total;
+    }
+
+    private final class Fechamento {
+        final long relacao = totalRelacao();
+        final long deposito = lerValorCampo(txtDeposito);
+        final long pix = lerValorCampo(txtPix);
+        final long cheque = lerValorCampo(txtCheque);
+        final long boletos = lerValorCampo(txtBoletoCredito);
+        final long creditos = Math.addExact(Math.addExact(deposito, pix), Math.addExact(cheque, boletos));
+        final long geral = Math.addExact(relacao, creditos);
     }
 
     private void recalcularTotais() {
-        double vDeposito = lerValorCampo(txtDeposito);
-        double vPix = lerValorCampo(txtPix);
-        double vCheque = lerValorCampo(txtCheque);
-        double vBoleto = lerValorCampo(txtBoletoCredito);
-
-        double somaCreditos = vDeposito + vPix + vCheque + vBoleto;
-        double totalGeral = somaRelacao + somaCreditos;
-
-        lblTotalRelacao.setText("R$ " + formatadorMoeda.format(somaRelacao));
-        lblTotalCreditos.setText("R$ " + formatadorMoeda.format(somaCreditos));
-        lblTotalGeral.setText("R$ " + formatadorMoeda.format(totalGeral));
-    }
-
-    @FXML
-    private void voltarParaMenu(ActionEvent event) {
-        TelaInicialController.carregarPagina("DashboardCards");
+        try {
+            lblTotalRelacao.setText(moeda(totalRelacao()));
+            Fechamento valores = new Fechamento();
+            lblTotalCreditos.setText(moeda(valores.creditos));
+            lblTotalGeral.setText(moeda(valores.geral));
+        } catch (IllegalArgumentException | ArithmeticException ex) {
+            lblTotalCreditos.setText("Revise os valores");
+            lblTotalGeral.setText("—");
+        }
     }
 
     private void carregarNomesDoBanco() {
-        listaNomesCadastrados.clear();
         try (Connection conn = GerenciadorBanco.conectar();
              Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT nome FROM estabelecimentos")) {
-            while (rs.next()) { listaNomesCadastrados.add(rs.getString("nome")); }
-        } catch (Exception e) {}
+             ResultSet rs = stmt.executeQuery("SELECT nome FROM estabelecimentos ORDER BY nome COLLATE NOCASE")) {
+            listaNomesCadastrados.clear();
+            while (rs.next()) listaNomesCadastrados.add(rs.getString("nome"));
+        } catch (SQLException ex) { TelaInicialController.erro(ex); }
     }
 
     private void configurarAutocomplete() {
-        txtEstabelecimento.textProperty().addListener((obs, antigo, novo) -> {
-            menuAutocomplete.getItems().clear();
-            if (novo.trim().isEmpty()) { menuAutocomplete.hide(); return; }
-            
-            List<String> filtrados = listaNomesCadastrados.stream()
-                    .filter(n -> n.toLowerCase().contains(novo.toLowerCase()))
-                    .collect(Collectors.toList());
-
-            if (filtrados.isEmpty()) { menuAutocomplete.hide(); } else {
-                for (String nome : filtrados) {
-                    MenuItem item = new MenuItem(nome);
-                    item.setOnAction(e -> {
-                        txtEstabelecimento.setText(nome);
-                        txtEstabelecimento.positionCaret(nome.length());
-                    });
-                    menuAutocomplete.getItems().add(item);
-                }
-                menuAutocomplete.show(txtEstabelecimento, javafx.geometry.Side.BOTTOM, 0, 0);
-            }
-        });
+        Autocomplete.configurar(txtEstabelecimento, listaNomesCadastrados);
     }
 
-    @FXML
-    private void adicionarBoleto(ActionEvent event) {
-        String nome = txtEstabelecimento.getText().trim();
-        String valorTxt = txtValorBoleto.getText().trim().replace(".", "").replace(",", ".");
+    private void salvarNomeSeNovo(String nome) throws SQLException {
+        if (listaNomesCadastrados.stream().anyMatch(nome::equalsIgnoreCase)) return;
+        try (Connection conn = GerenciadorBanco.conectar();
+             PreparedStatement ps = conn.prepareStatement("INSERT INTO estabelecimentos(nome) VALUES(?)")) {
+            ps.setString(1, nome);
+            ps.executeUpdate();
+            listaNomesCadastrados.add(nome);
+        }
+    }
 
-        if (nome.isEmpty() || valorTxt.isEmpty()) return;
+    private static final class BoletoTemporario {
+        final String nome;
+        final long valorCentavos;
 
+        BoletoTemporario(String estabelecimento, String valor) {
+            nome = estabelecimento.strip();
+            if (nome.isEmpty()) throw new IllegalArgumentException("Informe o estabelecimento.");
+            valorCentavos = Estoque.numero(valor, 2);
+            if (valorCentavos <= 0) throw new IllegalArgumentException("Informe um valor maior que zero.");
+        }
+    }
+
+    @FXML private void adicionarBoleto(ActionEvent event) {
         try {
-            double valor = Double.parseDouble(valorTxt);
-            listaBoletosDaSessao.add(new BoletoTemporario(nome, valor));
-
-            HBox linha = new HBox();
-            linha.setAlignment(Pos.CENTER_LEFT);
-            linha.setStyle("-fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0; -fx-padding: 8 0;");
-
-            Label lblNome = new Label(nome.toUpperCase());
-            lblNome.setPrefWidth(400);
-            
-            Label lblVal = new Label("R$ " + formatadorMoeda.format(valor));
-            lblVal.setPrefWidth(150);
-            lblVal.setStyle("-fx-font-weight: bold;");
-
-            linha.getChildren().addAll(lblNome, lblVal);
-            containerBoletos.getChildren().add(linha);
-
-            somaRelacao += valor;
-            recalcularTotais();
-
-            salvarNomeSeNovo(nome);
+            BoletoTemporario boleto = new BoletoTemporario(txtEstabelecimento.getText(), txtValorBoleto.getText());
+            Math.addExact(totalRelacao(), boleto.valorCentavos);
+            salvarNomeSeNovo(boleto.nome);
+            listaBoletosDaSessao.add(boleto);
+            renderizarBoletos();
             txtEstabelecimento.clear();
             txtValorBoleto.clear();
             txtEstabelecimento.requestFocus();
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception ex) { TelaInicialController.erro(ex); }
     }
 
-    private void salvarNomeSeNovo(String nome) {
-        if (listaNomesCadastrados.stream().anyMatch(n -> n.equalsIgnoreCase(nome))) return;
-        try (Connection conn = GerenciadorBanco.conectar(); PreparedStatement ps = conn.prepareStatement("INSERT INTO estabelecimentos (nome) VALUES (?)")) {
-            ps.setString(1, nome); ps.executeUpdate();
-            listaNomesCadastrados.add(nome);
-        } catch (Exception e) {}
+    private void editarBoleto(BoletoTemporario original) {
+        Dialog<ButtonType> dialogo = new Dialog<>();
+        dialogo.setTitle("Editar boleto");
+        TextField nome = new TextField(original.nome);
+        TextField valor = new TextField(formatadorMoeda.format(BigDecimal.valueOf(original.valorCentavos, 2)));
+        dialogo.getDialogPane().setContent(new VBox(8, new Label("Estabelecimento"), nome, new Label("Valor (R$)"), valor));
+        ButtonType salvar = new ButtonType("Salvar", ButtonBar.ButtonData.OK_DONE);
+        dialogo.getDialogPane().getButtonTypes().addAll(salvar, ButtonType.CANCEL);
+        dialogo.getDialogPane().lookupButton(salvar).addEventFilter(ActionEvent.ACTION, e -> {
+            try {
+                BoletoTemporario novo = new BoletoTemporario(nome.getText(), valor.getText());
+                Math.addExact(totalRelacao() - original.valorCentavos, novo.valorCentavos);
+                salvarNomeSeNovo(novo.nome);
+                listaBoletosDaSessao.set(listaBoletosDaSessao.indexOf(original), novo);
+                renderizarBoletos();
+            } catch (Exception ex) {
+                e.consume();
+                TelaInicialController.erro(ex);
+            }
+        });
+        dialogo.showAndWait();
     }
 
-    @FXML
-    private void salvarFechamentoNoBanco(ActionEvent event) {
-        if (listaBoletosDaSessao.isEmpty() && lerValorCampo(txtDeposito) == 0 && lerValorCampo(txtPix) == 0 && lerValorCampo(txtCheque) == 0 && lerValorCampo(txtBoletoCredito) == 0) {
-            mostrarMensagem("Aviso", "A relação e os créditos estão vazios!");
+    private void renderizarBoletos() {
+        containerBoletos.getChildren().clear();
+        for (BoletoTemporario boleto : listaBoletosDaSessao) {
+            Label nome = new Label(boleto.nome);
+            nome.setWrapText(true);
+            nome.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(nome, javafx.scene.layout.Priority.ALWAYS);
+            Label valor = new Label(moeda(boleto.valorCentavos));
+            valor.getStyleClass().add("forte");
+            Button editar = new Button("Editar");
+            Button remover = new Button("Remover");
+            editar.setOnAction(e -> editarBoleto(boleto));
+            remover.setOnAction(e -> {
+                listaBoletosDaSessao.remove(boleto);
+                renderizarBoletos();
+            });
+            HBox linha = new HBox(10, nome, valor, editar, remover);
+            linha.setAlignment(Pos.CENTER_LEFT);
+            linha.getStyleClass().add("linha-financeira");
+            containerBoletos.getChildren().add(linha);
+        }
+        recalcularTotais();
+    }
+
+    @FXML private void salvarFechamentoNoBanco(ActionEvent event) {
+        try {
+            if (!txtEstabelecimento.getText().isBlank() || !txtValorBoleto.getText().isBlank())
+                throw new IllegalArgumentException("Adicione o boleto em preenchimento ou limpe os dois campos.");
+            Fechamento valores = new Fechamento();
+            if (valores.geral == 0) throw new IllegalArgumentException("Informe um boleto ou crédito.");
+            gravar(valores);
+        } catch (ArithmeticException ex) {
+            TelaInicialController.erro(new IllegalArgumentException("A soma ultrapassa o limite. Revise os valores."));
+            return;
+        } catch (Exception ex) {
+            TelaInicialController.erro(ex);
             return;
         }
+        listaBoletosDaSessao.clear();
+        txtDeposito.clear();
+        txtPix.clear();
+        txtCheque.clear();
+        txtBoletoCredito.clear();
+        renderizarBoletos();
+        new Alert(Alert.AlertType.INFORMATION, "Caixa salvo com sucesso!").showAndWait();
+    }
 
-        String dataHoje = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        
-        double vDep = lerValorCampo(txtDeposito);
-        double vPix = lerValorCampo(txtPix);
-        double vCheq = lerValorCampo(txtCheque);
-        double vBolCred = lerValorCampo(txtBoletoCredito);
-        double tCreditos = vDep + vPix + vCheq + vBolCred;
-        double tGeral = somaRelacao + tCreditos;
-
-        String sqlCabecalho = "INSERT INTO fechamentos_boletos (data, total_relacao, deposito, pix, cheque, boletos_credito, total_creditos, total_geral) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        String sqlItens = "INSERT INTO itens_fechamento_boletos (fechamento_id, estabelecimento, valor) VALUES (?, ?, ?)";
-
+    private void gravar(Fechamento valores) throws SQLException {
+        String sql = "INSERT INTO fechamentos_boletos(data,total_relacao,deposito,pix,cheque,boletos_credito,"
+                + "total_creditos,total_geral) VALUES(?,?,?,?,?,?,?,?)";
         try (Connection conn = GerenciadorBanco.conectar()) {
             conn.setAutoCommit(false);
-
-            try (PreparedStatement psCabecalho = conn.prepareStatement(sqlCabecalho, Statement.RETURN_GENERATED_KEYS)) {
-                psCabecalho.setString(1, dataHoje);
-                psCabecalho.setDouble(2, somaRelacao);
-                psCabecalho.setDouble(3, vDep);
-                psCabecalho.setDouble(4, vPix);
-                psCabecalho.setDouble(5, vCheq);
-                psCabecalho.setDouble(6, vBolCred);
-                psCabecalho.setDouble(7, tCreditos);
-                psCabecalho.setDouble(8, tGeral);
-                psCabecalho.executeUpdate();
-
-                ResultSet rs = psCabecalho.getGeneratedKeys();
-                if (rs.next()) {
-                    int fechamentoId = rs.getInt(1);
-                    if (!listaBoletosDaSessao.isEmpty()) {
-                        try (PreparedStatement psItem = conn.prepareStatement(sqlItens)) {
-                            for (BoletoTemporario b : listaBoletosDaSessao) {
-                                psItem.setInt(1, fechamentoId);
-                                psItem.setString(2, b.getNome());
-                                psItem.setDouble(3, b.getValor());
-                                psItem.addBatch();
-                            }
-                            psItem.executeBatch();
-                        }
-                    }
+            try (PreparedStatement cabecalho = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                 PreparedStatement item = conn.prepareStatement(
+                         "INSERT INTO itens_fechamento_boletos(fechamento_id,estabelecimento,valor) VALUES(?,?,?)")) {
+                cabecalho.setString(1, LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+                long[] campos = {valores.relacao, valores.deposito, valores.pix, valores.cheque,
+                        valores.boletos, valores.creditos, valores.geral};
+                for (int i = 0; i < campos.length; i++) cabecalho.setDouble(i + 2, campos[i] / 100.0);
+                cabecalho.executeUpdate();
+                try (ResultSet chaves = cabecalho.getGeneratedKeys()) {
+                    if (!chaves.next()) throw new SQLException("Não foi possível identificar o fechamento.");
+                    item.setLong(1, chaves.getLong(1));
+                }
+                for (BoletoTemporario boleto : listaBoletosDaSessao) {
+                    item.setString(2, boleto.nome);
+                    item.setDouble(3, boleto.valorCentavos / 100.0);
+                    item.executeUpdate();
                 }
                 conn.commit();
-                mostrarMensagem("Sucesso", "Caixa salvo com sucesso!");
-                
-                containerBoletos.getChildren().clear();
-                listaBoletosDaSessao.clear();
-                txtDeposito.clear(); txtPix.clear(); txtCheque.clear(); txtBoletoCredito.clear();
-                somaRelacao = 0.0;
-                recalcularTotais();
-                
-            } catch (Exception ex) {
+            } catch (SQLException ex) {
                 conn.rollback();
-                // AQUI A MÁGICA DO ERRO: Ele vai imprimir o defeito exato no painel!
-                mostrarMensagem("Erro SQL", "Falha: " + ex.getMessage());
-                ex.printStackTrace();
+                throw ex;
             }
-        } catch (Exception e) { 
-            e.printStackTrace(); 
         }
     }
+}
 
-    private void mostrarMensagem(String tit, String msg) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(tit); alert.setHeaderText(null); alert.setContentText(msg); alert.showAndWait();
+final class Autocomplete {
+    private boolean selecionando;
+
+    static void configurar(TextField campo, List<String> nomes) {
+        new Autocomplete().instalar(campo, nomes);
     }
 
-    private static class BoletoTemporario {
-        private String nome; private double valor;
-        public BoletoTemporario(String n, double v) { this.nome = n; this.valor = v; }
-        public String getNome() { return nome; }
-        public double getValor() { return valor; }
+    private void instalar(TextField campo, List<String> nomes) {
+        ContextMenu menu = new ContextMenu();
+        campo.textProperty().addListener((obs, anterior, texto) -> {
+            if (selecionando) return;
+            menu.hide();
+            menu.getItems().clear();
+            if (texto == null || texto.isBlank() || !campo.isFocused()) return;
+            String filtro = texto.strip().toLowerCase(Locale.ROOT);
+            for (String nome : nomes) {
+                if (nome.equalsIgnoreCase(texto) || !nome.toLowerCase(Locale.ROOT).contains(filtro)) continue;
+                MenuItem item = new MenuItem(nome);
+                item.setOnAction(e -> {
+                    menu.hide();
+                    selecionando = true;
+                    try {
+                        campo.setText(nome);
+                        campo.end();
+                    } finally {
+                        selecionando = false;
+                    }
+                });
+                menu.getItems().add(item);
+            }
+            if (!menu.getItems().isEmpty()) menu.show(campo, javafx.geometry.Side.BOTTOM, 0, 0);
+        });
     }
 }

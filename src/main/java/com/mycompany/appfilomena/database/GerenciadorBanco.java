@@ -78,7 +78,12 @@ public class GerenciadorBanco {
             try (var rs = stmt.executeQuery("SELECT COUNT(*) FROM pragma_table_info('produtos') WHERE name='categoria'")) {
                 migrar = rs.getInt(1) == 0;
             }
-            if ((instalar || migrar) && new java.io.File(ARQUIVO).length() > 0) {
+            boolean criarAcertos;
+            try (var rs = stmt.executeQuery("SELECT count(*) FROM sqlite_master WHERE type='table' "
+                    + "AND name IN ('acertos_funcionario','gastos_acerto')")) {
+                criarAcertos = rs.getInt(1) < 2;
+            }
+            if ((instalar || migrar || criarAcertos) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -103,6 +108,15 @@ public class GerenciadorBanco {
 
             if (instalar) Estoque.instalar(stmt);
             if (migrar) Estoque.migrarCatalogo(conn);
+            stmt.execute("CREATE TABLE IF NOT EXISTS acertos_funcionario ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, operacao_id TEXT UNIQUE NOT NULL REFERENCES operacoes(id),"
+                    + "dinheiro_centavos INTEGER NOT NULL, pix_centavos INTEGER NOT NULL, moeda_centavos INTEGER NOT NULL,"
+                    + "cheque_centavos INTEGER NOT NULL, notinha_centavos INTEGER NOT NULL, total_recebido_centavos INTEGER NOT NULL,"
+                    + "total_gastos_centavos INTEGER NOT NULL, saldo_liquido_centavos INTEGER NOT NULL,"
+                    + "total_produtos_centavos INTEGER NOT NULL, diferenca_centavos INTEGER NOT NULL)");
+            stmt.execute("CREATE TABLE IF NOT EXISTS gastos_acerto (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    + "acerto_id INTEGER NOT NULL REFERENCES acertos_funcionario(id), motivo TEXT NOT NULL,"
+                    + "valor_centavos INTEGER NOT NULL CHECK(valor_centavos > 0))");
             conn.commit();
             
             System.out.println("Banco de dados SQLite inicializado e atualizado com sucesso!");

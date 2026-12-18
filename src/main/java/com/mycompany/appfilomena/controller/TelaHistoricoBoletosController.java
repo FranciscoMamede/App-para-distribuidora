@@ -10,7 +10,6 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 import java.util.ResourceBundle;
-import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
@@ -56,10 +55,6 @@ public class TelaHistoricoBoletosController implements Initializable {
         formatadorMoeda = new DecimalFormat("#,##0.00", simbolos);
     }
 
-    @FXML
-    private void voltarParaMenu(ActionEvent event) {
-        TelaInicialController.carregarPagina("DashboardCards");
-    }
 
     private void carregarHistoricoCabecalho() {
         listViewFechamentos.getItems().clear();
@@ -137,16 +132,16 @@ public class TelaHistoricoBoletosController implements Initializable {
     private void adicionarLinhaVisual(VBox container, String descricao, double valor, boolean isCredito) {
         HBox linha = new HBox();
         linha.setAlignment(Pos.CENTER_LEFT);
-        linha.setStyle("-fx-border-color: #f1f5f9; -fx-border-width: 0 0 1 0; -fx-padding: 6 0;");
+        linha.getStyleClass().add("linha-financeira");
 
         Label lblDesc = new Label(descricao);
         lblDesc.setPrefWidth(350);
 
         Label lblVal = new Label("R$ " + formatadorMoeda.format(valor));
         if (isCredito) {
-            lblVal.setStyle("-fx-font-weight: bold; -fx-text-fill: #16a34a;"); // Verde para créditos
+            lblVal.getStyleClass().add("positivo");
         } else {
-            lblVal.setStyle("-fx-font-weight: bold; -fx-text-fill: #0f172a;"); // Preto padrão para relações
+            lblVal.getStyleClass().add("forte");
         }
 
         linha.getChildren().addAll(lblDesc, lblVal);
@@ -156,7 +151,7 @@ public class TelaHistoricoBoletosController implements Initializable {
     // Mostra texto vazio elegante
     private void exibirMensagemVazia(VBox container, String mensagem) {
         Label lblVazio = new Label(mensagem);
-        lblVazio.setStyle("-fx-text-fill: #94a3b8; -fx-font-style: italic; -fx-padding: 5 0;");
+        lblVazio.getStyleClass().add("vazio");
         container.getChildren().add(lblVazio);
     }
 }

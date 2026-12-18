@@ -124,4 +124,70 @@ public class EstoqueTest {
             assertEquals(6,s.executeQuery("SELECT count(*) FROM movimentos WHERE produto="+id).getInt(1));
         }
     }
+
+    @Test public void formatosBrasileiros() {
+        assertEquals(1200000L, numero("1.200", 3));
+        assertEquals(120000L, numero("1.200", 2));
+        assertEquals(120050L, numero("1.200,50", 2));
+        assertEquals(1200125L, numero("1.200,125", 3));
+        assertEquals(125L, numero("0,125", 3));
+        assertEquals(Long.MAX_VALUE, numero("92233720368547758,07", 2));
+        for (String texto : new String[]{null, "", "  ", "1.25", "1.2345", "-2", "0,123",
+                "92233720368547758,08", "999999999999999999999999"}) {
+            assertThrows(IllegalArgumentException.class, () -> numero(texto, 2));
+        }
+    }
+
+    @Test public void acertoAtomico() throws Exception {
+        salvar(null, "Produto de caixa", "pote", 100, 3000, "Outros", 505, null);
+        Produto p = produtos().stream().filter(x -> x.getNome().equals("Produto de caixa")).findFirst().orElseThrow();
+        DadosAcerto dados = new DadosAcerto(500, 300, 25, 150, 75,
+                List.of(new GastoAcerto("Rota", 50), new GastoAcerto("Pedágio", 15)));
+        Item primeiro = new Item(p, 2000, 505);
+        registrar("caixa", "Carlos", List.of(primeiro), "Resumo", dados);
+        GerenciadorBanco.inicializarBanco();
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
+            try (ResultSet r = s.executeQuery("SELECT * FROM acertos_funcionario WHERE operacao_id='caixa'")) {
+                assertTrue(r.next());
+                assertEquals(500, r.getLong("dinheiro_centavos"));
+                assertEquals(300, r.getLong("pix_centavos"));
+                assertEquals(25, r.getLong("moeda_centavos"));
+                assertEquals(150, r.getLong("cheque_centavos"));
+                assertEquals(75, r.getLong("notinha_centavos"));
+                assertEquals(1050, r.getLong("total_recebido_centavos"));
+                assertEquals(65, r.getLong("total_gastos_centavos"));
+                assertEquals(985, r.getLong("saldo_liquido_centavos"));
+                assertEquals(1010, r.getLong("total_produtos_centavos"));
+                assertEquals(-25, r.getLong("diferenca_centavos"));
+            }
+            try (ResultSet r = s.executeQuery("SELECT motivo,valor_centavos FROM gastos_acerto g JOIN acertos_funcionario a "
+                    + "ON a.id=g.acerto_id WHERE operacao_id='caixa' ORDER BY g.id")) {
+                assertTrue(r.next());
+                assertEquals("Rota", r.getString(1));
+                assertEquals(50, r.getLong(2));
+                assertTrue(r.next());
+                assertEquals("Pedágio", r.getString(1));
+                assertEquals(15, r.getLong(2));
+                assertFalse(r.next());
+            }
+            salvar(null, "Sem saldo", "pote", 100, 0, "Outros", 505, null);
+            Produto vazio = produtos().stream().filter(x -> x.getNome().equals("Sem saldo")).findFirst().orElseThrow();
+            List<String> tabelas = List.of("operacoes", "funcionarios", "vendas", "itens_venda", "movimentos",
+                    "acertos_funcionario", "gastos_acerto");
+            Map<String,Integer> antes = new HashMap<>();
+            for (String tabela : tabelas) antes.put(tabela, contar(s, tabela));
+            SQLException erro = assertThrows(SQLException.class, () -> registrar("falha", "Teste rollback",
+                    List.of(new Item(p,1000,505), new Item(vazio,1000,505)), "", dados));
+            assertTrue(erro.getMessage().contains("insuficiente"));
+            for (String tabela : tabelas) assertEquals(tabela, antes.get(tabela).intValue(), contar(s,tabela));
+            assertEquals(1000, produto(p.getId()).getSaldo());
+            assertTrue(funcionarios().contains("Carlos"));
+        }
+    }
+
+    private int contar(Statement s, String tabela) throws SQLException {
+        try (ResultSet r = s.executeQuery("SELECT count(*) FROM " + tabela)) {
+            return r.getInt(1);
+        }
+    }
 }

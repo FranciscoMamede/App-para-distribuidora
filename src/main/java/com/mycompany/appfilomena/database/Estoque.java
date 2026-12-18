@@ -12,10 +12,19 @@ public final class Estoque {
 
     // Quantidades em milésimos, valores monetários em centavos.
     public static long numero(String texto, int casas) {
-        String s = texto.trim().replace(',', '.');
-        if (!s.matches("[0-9]{1,9}([.][0-9]{1," + casas + "})?"))
-            throw new IllegalArgumentException("Informe um número positivo ou zero, com até " + casas + " casas decimais.");
-        return new BigDecimal(s).movePointRight(casas).longValueExact();
+        if (texto == null || texto.isBlank()) throw new IllegalArgumentException("Informe um valor.");
+        if (casas < 0 || casas > 18) throw new IllegalArgumentException("Precisão inválida.");
+        String valor = texto.strip();
+        String decimal = casas == 0 ? "" : "(?:,[0-9]{1," + casas + "})?";
+        if (!valor.matches("(?:[0-9]+|[0-9]{1,3}(?:[.][0-9]{3})+)" + decimal)) {
+            throw new IllegalArgumentException("Informe um número positivo ou zero, com até " + casas
+                    + " casas decimais. Use vírgula para decimais e ponto apenas para milhares.");
+        }
+        try {
+            return new BigDecimal(valor.replace(".", "").replace(',', '.')).movePointRight(casas).longValueExact();
+        } catch (ArithmeticException | NumberFormatException ex) {
+            throw new IllegalArgumentException("O valor é muito grande. Confira os dígitos informados.", ex);
+        }
     }
 
     public static String quantidade(long mil) {
@@ -241,8 +250,68 @@ public final class Estoque {
         return ultimo(c);
     }
 
+    public static List<String> funcionarios() throws SQLException {
+        List<String> nomes = new ArrayList<>();
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT nome FROM funcionarios ORDER BY nome COLLATE NOCASE")) {
+            while (r.next()) nomes.add(r.getString(1));
+        }
+        return nomes;
+    }
+
+    public static final class GastoAcerto {
+        public final String motivo;
+        public final long valorCentavos;
+
+        public GastoAcerto(String motivo, long valorCentavos) {
+            if (motivo == null || motivo.isBlank() || valorCentavos <= 0)
+                throw new IllegalArgumentException("Informe o motivo e um gasto maior que zero.");
+            this.motivo = motivo.strip();
+            this.valorCentavos = valorCentavos;
+        }
+    }
+
+    public static final class DadosAcerto {
+        private final long dinheiro, pix, moeda, cheque, notinha;
+        private final List<GastoAcerto> gastos;
+
+        public DadosAcerto(long dinheiro, long pix, long moeda, long cheque, long notinha, List<GastoAcerto> gastos) {
+            if (dinheiro < 0 || pix < 0 || moeda < 0 || cheque < 0 || notinha < 0)
+                throw new IllegalArgumentException("Os recebimentos devem ser positivos ou zero.");
+            this.dinheiro = dinheiro;
+            this.pix = pix;
+            this.moeda = moeda;
+            this.cheque = cheque;
+            this.notinha = notinha;
+            this.gastos = List.copyOf(gastos);
+        }
+
+        private void gravar(Connection c, String id, long produtos) throws SQLException {
+            long recebido = Math.addExact(Math.addExact(dinheiro, pix), Math.addExact(moeda, cheque));
+            recebido = Math.addExact(recebido, notinha);
+            long despesas = 0;
+            for (GastoAcerto gasto : gastos) despesas = Math.addExact(despesas, gasto.valorCentavos);
+            long liquido = Math.subtractExact(recebido, despesas);
+            executar(c, "INSERT INTO acertos_funcionario(operacao_id,dinheiro_centavos,pix_centavos,moeda_centavos,"
+                    + "cheque_centavos,notinha_centavos,total_recebido_centavos,total_gastos_centavos,"
+                    + "saldo_liquido_centavos,total_produtos_centavos,diferenca_centavos) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    id, dinheiro, pix, moeda, cheque, notinha, recebido, despesas, liquido, produtos,
+                    Math.subtractExact(liquido, produtos));
+            int acerto = ultimo(c);
+            for (GastoAcerto gasto : gastos) {
+                executar(c, "INSERT INTO gastos_acerto(acerto_id,motivo,valor_centavos) VALUES(?,?,?)",
+                        acerto, gasto.motivo, gasto.valorCentavos);
+            }
+        }
+    }
+
     // Um formulário finalizado tem uma chave estável. Correções são novos lançamentos após estorno.
     public static void registrar(String id,String vendedor,List<Item> itens,String detalhes) throws SQLException {
+        registrar(id, vendedor, itens, detalhes, null);
+    }
+
+    public static void registrar(String id, String vendedor, List<Item> itens, String detalhes,
+                                 DadosAcerto dadosAcerto) throws SQLException {
         boolean venda=vendedor!=null;
         if (itens.isEmpty()) throw new SQLException("Informe os produtos e as quantidades.");
         transacao(c -> {
@@ -253,16 +322,17 @@ public final class Estoque {
                 }
             }
             String data=LocalDateTime.now().toString();
+            long total=0;
             Integer pessoa=null, vendaId=null;
             if (venda) {
                 pessoa=funcionario(c,vendedor);
-                long total=0;
                 for (Item i:itens) total=Math.addExact(total,subtotal(i.mil,i.preco));
                 executar(c,"INSERT INTO vendas(data,total) VALUES(?,?)",data,total/100.0);
                 vendaId=ultimo(c);
             }
             executar(c,"INSERT INTO operacoes(id,tipo,data,motivo,funcionario,venda,detalhes) VALUES(?,?,?,?,?,?,?)",
                     id,venda?"Venda":"Compra",data,venda?vendedor.strip():"Romaneio",pessoa,vendaId,detalhes);
+            if (venda && dadosAcerto != null) dadosAcerto.gravar(c, id, total);
             for (Item i:itens) {
                 int produto=i.produto.getId();
                 try (PreparedStatement consulta=c.prepareStatement("SELECT venda_centavos,saldo FROM saldos WHERE id=?")) {

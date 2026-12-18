@@ -14,7 +14,6 @@ import java.util.ResourceBundle;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -50,11 +49,6 @@ public class TelaVendasController implements Initializable {
         formatadorMoeda = new DecimalFormat("#,##0.00", simbolos);
     }
 
-@FXML
-    private void voltarParaMenu(ActionEvent event) {
-        // Em vez de App.setRoot(), usamos o gerenciador da casca principal:
-        TelaInicialController.carregarPagina("DashboardCards");
-    }
 
     @FXML private void adicionar() {
         if (!FormularioProduto.abrir(null,false)) return;
@@ -78,30 +72,26 @@ public class TelaVendasController implements Initializable {
         for (Produto produto : listaProdutos) {
             HBox linha = new HBox();
             linha.setAlignment(Pos.CENTER_LEFT);
-            linha.setPadding(new Insets(12, 30, 12, 30));
-            
-            if (alternarCor) {
-                linha.setStyle("-fx-background-color: #f8fafc; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0;");
-            } else {
-                linha.setStyle("-fx-background-color: #ffffff; -fx-border-color: #e2e8f0; -fx-border-width: 0 0 1 0;");
-            }
+            linha.getStyleClass().add("linha-romaneio");
+            if (alternarCor) linha.getStyleClass().add("alternada");
             alternarCor = !alternarCor;
 
             Label lblNome = new Label(produto.getNome().toUpperCase());
             lblNome.setPrefWidth(350);
-            lblNome.setStyle("-fx-font-size: 14px; -fx-text-fill: #1e293b; -fx-font-family: 'Courier New'; -fx-font-weight: bold;");
+            lblNome.setWrapText(true);
+            lblNome.getStyleClass().add("nome-item");
             
             // Formatando o preço unitário do produto na tabela
             Label lblPrecoUnit = new Label("R$ " + formatadorMoeda.format(produto.getPreco()));
             lblPrecoUnit.setPrefWidth(150);
             lblPrecoUnit.setAlignment(Pos.CENTER);
-            lblPrecoUnit.setStyle("-fx-font-size: 14px; -fx-text-fill: #475569;");
+            lblPrecoUnit.getStyleClass().add("descricao");
 
             TextField txtQtd = new TextField();
             txtQtd.setPromptText("0 " + produto.getUnidade());
             txtQtd.setPrefWidth(140);
             txtQtd.setAlignment(Pos.CENTER);
-            txtQtd.setStyle("-fx-font-size: 14px; -fx-background-radius: 4; -fx-border-color: #cbd5e1; -fx-border-radius: 4;");
+            txtQtd.getStyleClass().add("quantidade");
 
             HBox boxQtd = new HBox(txtQtd);
             boxQtd.setPrefWidth(180);
@@ -110,7 +100,7 @@ public class TelaVendasController implements Initializable {
             Label lblSubtotal = new Label("R$ 0,00");
             lblSubtotal.setPrefWidth(180);
             lblSubtotal.setAlignment(Pos.CENTER_RIGHT);
-            lblSubtotal.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #0f172a; -fx-font-family: 'Courier New';");
+            lblSubtotal.getStyleClass().add("forte");
 
             txtQtd.textProperty().addListener((observable, oldValue, newValue) -> {
                 atualizarValoresLinha();

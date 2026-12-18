@@ -21,3 +21,52 @@
 .estoque .table-view { -fx-background-color:white; -fx-fixed-cell-size:52; }
 .estoque .table-cell { -fx-alignment:center-left; -fx-padding:0 14; }
 .estoque .table-row-cell:selected { -fx-background-color:#dcebf9; -fx-text-background-color:#10243b; }
+
+/* Área central das operações e fechamentos */
+.pagina {
+    -fx-background-color: #f6f8fb;
+    -fx-padding: 24;
+    -fx-font-size: 14px;
+}
+.pagina .label { -fx-text-fill: #10243b; }
+.pagina .cabecalho { -fx-font-size: 26px; -fx-font-weight: bold; }
+.pagina .bloco {
+    -fx-background-color: white;
+    -fx-padding: 18;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-border-color: #e0e6ee;
+}
+.pagina .button { -fx-padding: 9 14; -fx-background-radius: 8; }
+.pagina .primario { -fx-padding: 12 20; }
+.pagina .primario:hover { -fx-background-color: #f3bd16; }
+.pagina .scroll-pane, .pagina .viewport { -fx-background-color: transparent; -fx-padding: 0; }
+.pagina .formulario { -fx-padding: 0 8 0 0; }
+.pagina .text-field {
+    -fx-padding: 8 10;
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #cbd5e1;
+    -fx-border-radius: 8;
+    -fx-prompt-text-fill: #64748b;
+}
+.pagina .text-field:focused { -fx-border-color: #2362a1; }
+.pagina .linha-financeira, .pagina .linha-romaneio {
+    -fx-spacing: 8;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 9 0;
+}
+.pagina .linha-romaneio, .pagina .colunas {
+    -fx-spacing: 0;
+    -fx-padding: 10 20;
+    -fx-background-color: white;
+}
+.pagina .colunas { -fx-background-color: #e4ebf3; -fx-background-radius: 8; }
+.pagina .alternada { -fx-background-color: #f9fbfe; }
+.pagina .nome-item, .pagina .colunas .label { -fx-font-weight: bold; }
+.pagina .descricao { -fx-text-fill: #334155; }
+.pagina .positivo { -fx-text-fill: #08734c; -fx-font-weight: bold; }
+.pagina .negativo { -fx-text-fill: #bc2336; -fx-font-weight: bold; }
+.pagina .sobra { -fx-text-fill: #995400; -fx-font-weight: bold; }
+.pagina .vazio { -fx-text-fill: #64748b; -fx-font-style: italic; }

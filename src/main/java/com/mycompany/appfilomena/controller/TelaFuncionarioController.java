@@ -32,7 +32,8 @@ public class TelaFuncionarioController implements Initializable {
     @FXML private VBox containerGastos;
     
     // Labels de Resumo
-    @FXML private Label lblTotalProdutos, lblTotalRecebido, lblTotalGastos, lblLiquido;
+    @FXML private Label lblTotalProdutos, lblTotalRecebido, lblTotalGastos, lblLiquido, lblDiferenca;
+    private final List<String> nomes = new ArrayList<>();
 
     private BigDecimal totalGastosAcumulados = BigDecimal.ZERO;
     private List<GastoTemporario> listaGastos = new ArrayList<>();
@@ -42,6 +43,9 @@ public class TelaFuncionarioController implements Initializable {
     public void initialize(URL url, ResourceBundle rb) {
         configurarFormatador();
         configurarAtualizacaoEmTempoReal();
+        Autocomplete.configurar(txtNomeVendedor, nomes);
+        try { atualizarNomes(); }
+        catch (java.sql.SQLException ex) { TelaInicialController.erro(ex); }
         carregarItens();
     }
 
@@ -58,7 +62,7 @@ public class TelaFuncionarioController implements Initializable {
             itens.getChildren().clear();
             for (String categoria:Estoque.CATEGORIAS) {
                 Label titulo=new Label(categoria);
-                titulo.setStyle("-fx-text-fill:#10243b;-fx-font-weight:bold;-fx-padding:8 0 2 0;");
+                titulo.getStyleClass().add("forte");
                 itens.getChildren().add(titulo);
                 for (Produto p:produtos) {
                     if (!categoria.equals(p.getCategoria())) continue;
@@ -66,11 +70,11 @@ public class TelaFuncionarioController implements Initializable {
                     linha.valor.setText(anteriores.getOrDefault(p.getId(),""));
                     linhas.add(linha);
                     Label nome=new Label(p.getNome());
-                    nome.setStyle("-fx-text-fill:#334155;");
+                    nome.getStyleClass().add("descricao");
                     nome.setPrefWidth(320);
                     nome.setWrapText(true);
                     Label real=new Label("R$");
-                    real.setStyle("-fx-text-fill:#334155;");
+                    real.getStyleClass().add("descricao");
                     HBox bloco=new HBox(8,nome,real,linha.valor);
                     bloco.setAlignment(Pos.CENTER_LEFT);
                     itens.getChildren().add(bloco);
@@ -98,19 +102,25 @@ public class TelaFuncionarioController implements Initializable {
     }
 
     private BigDecimal lerValor(TextField campo) {
-        String texto=campo.getText().strip();
-        if (texto.isEmpty()) return BigDecimal.ZERO;
-        if (!texto.matches("(?:[0-9]+|[0-9]{1,3}(?:[.][0-9]{3})+)(?:,[0-9]{1,2})?"))
-            throw new IllegalArgumentException("Informe um valor em reais. Use vírgula para centavos.");
-        return new BigDecimal(texto.replace(".","").replace(',','.'));
+        String texto = campo.getText();
+        if (texto == null || texto.isBlank()) return BigDecimal.ZERO;
+        return BigDecimal.valueOf(Estoque.numero(texto, 2), 2);
+    }
+
+    private long centavos(TextField campo) {
+        return lerValor(campo).movePointRight(2).longValueExact();
     }
 
     private void recalcularAcerto() {
+        BigDecimal liquido = null;
+        lblDiferenca.setText("—");
+        lblDiferenca.getStyleClass().removeAll("positivo", "negativo", "sobra");
         try {
             BigDecimal recebido=lerValor(txtDinheiro).add(lerValor(txtPix)).add(lerValor(txtMoeda))
                     .add(lerValor(txtCheque)).add(lerValor(txtNotinha));
             lblTotalRecebido.setText("R$ " + formatadorMoeda.format(recebido));
-            lblLiquido.setText("R$ " + formatadorMoeda.format(recebido.subtract(totalGastosAcumulados)));
+            liquido = recebido.subtract(totalGastosAcumulados);
+            lblLiquido.setText("R$ " + formatadorMoeda.format(liquido));
         } catch (IllegalArgumentException ex) {
             lblTotalRecebido.setText("Revise os valores");
             lblLiquido.setText("—");
@@ -119,6 +129,12 @@ public class TelaFuncionarioController implements Initializable {
             BigDecimal total=BigDecimal.ZERO;
             for (Linha linha:linhas) total=total.add(lerValor(linha.valor));
             lblTotalProdutos.setText("R$ " + formatadorMoeda.format(total));
+            if (liquido != null) {
+                BigDecimal diferenca = liquido.subtract(total);
+                lblDiferenca.setText("R$ " + formatadorMoeda.format(diferenca));
+                int sinal = diferenca.signum();
+                lblDiferenca.getStyleClass().add(sinal == 0 ? "positivo" : sinal < 0 ? "negativo" : "sobra");
+            }
         } catch (IllegalArgumentException ex) { lblTotalProdutos.setText("Revise os valores"); }
         lblTotalGastos.setText("R$ " + formatadorMoeda.format(totalGastosAcumulados));
 
@@ -133,31 +149,43 @@ public class TelaFuncionarioController implements Initializable {
 
         if (motivo.isEmpty() || valor.signum() <= 0) return;
 
-        listaGastos.add(new GastoTemporario(motivo, valor));
+        GastoTemporario gasto = new GastoTemporario(motivo, valor);
+        listaGastos.add(gasto);
 
         HBox linha = new HBox();
         linha.setAlignment(Pos.CENTER_LEFT);
-        linha.setStyle("-fx-border-color: #cbd5e1; -fx-border-width: 0 0 1 0; -fx-padding: 8 0;");
+        linha.getStyleClass().add("linha-financeira");
 
         Label lblMotivo = new Label(motivo.toUpperCase());
-        // CORREÇÃO: Forçando a cor do motivo para escuro para não sumir no fundo claro!
-        lblMotivo.setStyle("-fx-text-fill: #0f172a; -fx-font-weight: bold;");
+        lblMotivo.getStyleClass().add("forte");
 
         Region espaco = new Region();
         HBox.setHgrow(espaco, javafx.scene.layout.Priority.ALWAYS);
         
         Label lblVal = new Label("R$ " + formatadorMoeda.format(valor));
-        lblVal.setStyle("-fx-text-fill: #ef4444; -fx-font-weight: bold;");
+        lblVal.getStyleClass().add("negativo");
 
-        linha.getChildren().addAll(lblMotivo, espaco, lblVal);
+        Button remover = new Button("Remover");
+        remover.setOnAction(e -> {
+            listaGastos.remove(gasto);
+            containerGastos.getChildren().remove(linha);
+            atualizarGastos();
+        });
+        lblMotivo.setWrapText(true);
+        lblMotivo.setMaxWidth(245);
+        linha.getChildren().addAll(lblMotivo, espaco, lblVal, remover);
         containerGastos.getChildren().add(linha);
 
-        totalGastosAcumulados = totalGastosAcumulados.add(valor);
-        recalcularAcerto(); 
+        atualizarGastos();
 
         txtMotivoGasto.clear();
         txtValorGasto.clear();
         txtMotivoGasto.requestFocus();
+    }
+
+    private void atualizarGastos() {
+        totalGastosAcumulados = listaGastos.stream().map(g -> g.valor).reduce(BigDecimal.ZERO, BigDecimal::add);
+        recalcularAcerto();
     }
 
     private static class GastoTemporario {
@@ -184,9 +212,16 @@ public class TelaFuncionarioController implements Initializable {
         }
     }
 
+    private void atualizarNomes() throws java.sql.SQLException {
+        List<String> atualizados = Estoque.funcionarios();
+        nomes.clear();
+        nomes.addAll(atualizados);
+    }
+
     @FXML private void cadastrar() {
         try {
             Estoque.cadastrar(txtNomeVendedor.getText());
+            atualizarNomes();
             new Alert(Alert.AlertType.INFORMATION, "Funcionário cadastrado.").showAndWait();
         } catch (Exception ex) { TelaInicialController.erro(ex); }
     }
@@ -197,25 +232,30 @@ public class TelaFuncionarioController implements Initializable {
             if (nome.isBlank()) throw new IllegalArgumentException("Informe o funcionário.");
             List<Estoque.Item> venda = new ArrayList<>();
             for (Linha linha:linhas) {
-                long valor=lerValor(linha.valor).movePointRight(2).longValueExact();
+                long valor=centavos(linha.valor);
                 if (valor==0) continue;
                 Produto p=linha.produto;
                 long mil=Estoque.converter(valor,p.getVenda(),p.getUnidade(),p.getNome());
                 venda.add(new Estoque.Item(p,mil,p.getVenda()));
             }
             if (venda.isEmpty()) throw new IllegalArgumentException("Informe o valor vendido por produto.");
+            List<Estoque.GastoAcerto> gastos = new ArrayList<>();
             StringBuilder resumo = new StringBuilder();
-            for (TextField campo : List.of(txtDinheiro, txtPix, txtMoeda, txtCheque, txtNotinha)) {
-                if (!campo.getText().isBlank()) {
-                    if (!campo.getText().trim().matches("(?:[0-9]+|[0-9]{1,3}(?:[.][0-9]{3})+)(?:,[0-9]{1,2})?"))
-                        throw new IllegalArgumentException("Confira os valores em reais. Use vírgula para centavos.");
-                    resumo.append(campo.getId().substring(3)).append(": ").append(campo.getText()).append("  ");
-                }
+            String[] meios = {"Dinheiro", "PIX", "Moeda", "Cheque", "Notinha"};
+            TextField[] campos = {txtDinheiro, txtPix, txtMoeda, txtCheque, txtNotinha};
+            for (int i = 0; i < campos.length; i++) {
+                resumo.append(meios[i]).append(": R$ ").append(formatadorMoeda.format(lerValor(campos[i]))).append("  ");
             }
-            for (GastoTemporario gasto : listaGastos)
+            for (GastoTemporario gasto : listaGastos) {
+                gastos.add(new Estoque.GastoAcerto(gasto.motivo, gasto.valor.movePointRight(2).longValueExact()));
                 resumo.append("\nGasto: ").append(gasto.motivo).append(" R$ ").append(formatadorMoeda.format(gasto.valor));
-            if (!TelaInicialController.confirmar("Registrar venda de " + lblTotalProdutos.getText() + " para " + nome + " e baixar o estoque?")) return;
-            Estoque.registrar(operacao, nome, venda, resumo.toString());
+            }
+            Estoque.DadosAcerto dados = new Estoque.DadosAcerto(centavos(txtDinheiro), centavos(txtPix),
+                    centavos(txtMoeda), centavos(txtCheque), centavos(txtNotinha), gastos);
+            resumo.append("\nDiferença: ").append(lblDiferenca.getText());
+            if (!TelaInicialController.confirmar("Registrar venda de " + lblTotalProdutos.getText() + " para " + nome
+                    + " e baixar o estoque?\nDiferença (Líquido − Produtos): " + lblDiferenca.getText())) return;
+            Estoque.registrar(operacao, nome, venda, resumo.toString(), dados);
             new Alert(Alert.AlertType.INFORMATION, "Acerto registrado e estoque atualizado.").showAndWait();
             TelaInicialController.carregarPagina("TelaFuncionario");
         } catch (Exception ex) { TelaInicialController.erro(ex); }
