@@ -410,11 +410,31 @@ public final class Estoque {
         });
     }
 
+    private static long comprasDoMes(Connection c, LocalDate hoje) throws SQLException {
+        String sql = "SELECT m.delta, COALESCE(m.preco_centavos, 0) FROM movimentos m "
+                + "JOIN operacoes o ON o.id = m.operacao "
+                + "JOIN operacoes raiz ON raiz.id = COALESCE(o.corrige, o.id) "
+                + "WHERE raiz.tipo = 'Compra' AND date(raiz.data) BETWEEN ? AND ? "
+                + "AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna = raiz.id)";
+        try (PreparedStatement consulta = c.prepareStatement(sql)) {
+            consulta.setString(1, hoje.withDayOfMonth(1).toString());
+            consulta.setString(2, hoje.toString());
+            long total = 0;
+            try (ResultSet movimentos = consulta.executeQuery()) {
+                while (movimentos.next()) {
+                    long valor = subtotal(movimentos.getLong(1), movimentos.getLong(2));
+                    total = Math.addExact(total, valor);
+                }
+            }
+            return total;
+        }
+    }
+
     public static long[] indicadores(LocalDate hoje) throws SQLException {
         LocalDate segunda=hoje.with(DayOfWeek.MONDAY);
         try (Connection c=GerenciadorBanco.conectar(); PreparedStatement p=c.prepareStatement(
                 "SELECT sum(CASE WHEN dia=? THEN valor ELSE 0 END),sum(CASE WHEN dia>=? THEN valor ELSE 0 END),"
-                + "(SELECT count(*) FROM funcionarios),sum(CASE WHEN dia>=? THEN valor ELSE 0 END) FROM "
+                + "sum(CASE WHEN dia>=? THEN valor ELSE 0 END) FROM "
                 + "(SELECT date(v.data) dia,round(v.total*100) valor FROM vendas v LEFT JOIN operacoes o ON o.venda=v.id "
                 + "LEFT JOIN operacoes e ON e.estorna=o.id WHERE e.id IS NULL AND date(v.data)<=?)")) {
             p.setString(1,hoje.toString());
@@ -422,7 +442,7 @@ public final class Estoque {
             p.setString(3,hoje.withDayOfMonth(1).toString());
             p.setString(4,hoje.toString());
             try (ResultSet r=p.executeQuery()) {
-                return new long[]{r.getLong(1),r.getLong(2),r.getLong(3),r.getLong(4)};
+                return new long[]{r.getLong(1),r.getLong(2),comprasDoMes(c, hoje),r.getLong(3)};
             }
         }
     }

@@ -19,8 +19,8 @@
 <SVGPath content="M1 3 H23 V23 H1 Z M4 9 V20 H20 V9 Z M6 11 H9 V14 H6 Z M11 11 H14 V14 H11 Z M16 11 H19 V14 H16 Z" scaleX="1.25" scaleY="1.25"/>
 <Label text="Total da semana" styleClass="forte"/><Label fx:id="semana" styleClass="valor"/></VBox>
 <VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
-<SVGPath content="M12 2 a4 4 0 1 0 .1 0 M5 22 V19 Q5 12 12 12 Q19 12 19 19 V22 Z M1 6 a3 3 0 1 0 .1 0 M23 6 a3 3 0 1 0 .1 0 M-3 20 Q-3 12 5 14 L3 20 Z M27 20 Q27 12 19 14 L21 20 Z" scaleX="1.25" scaleY="1.25"/>
-<Label text="Funcionários" styleClass="forte"/><Label fx:id="pessoas" styleClass="valor"/></VBox>
+<SVGPath content="M3 7 H7 V6 A5 5 0 0 1 17 6 V7 H21 L23 23 H1 Z M9 7 H15 V6 A3 3 0 0 0 9 6 Z M11 10 V15 H8 L12 20 L16 15 H13 V10 Z" scaleX="1.25" scaleY="1.25"/>
+<Label text="Compras do mês" styleClass="forte"/><Label fx:id="compras" styleClass="valor"/></VBox>
 <VBox alignment="CENTER" spacing="12" styleClass="card" prefWidth="210" HBox.hgrow="ALWAYS">
 <SVGPath content="M1 14 H7 V23 H1 Z M9 8 H15 V23 H9 Z M17 1 H23 V23 H17 Z" scaleX="1.25" scaleY="1.25"/>
 <Label text="Total no mês" styleClass="forte"/><Label fx:id="mes" styleClass="valor"/></VBox>

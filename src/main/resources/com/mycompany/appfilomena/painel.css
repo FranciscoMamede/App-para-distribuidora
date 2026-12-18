@@ -7,41 +7,60 @@
 .menu .button:hover,.menu .button:focused { -fx-background-color:#284867; }
 .menu .button.ativa,.primario { -fx-background-color:#ffce36; -fx-text-fill:#10243b; -fx-font-weight:bold; }
 .menu .ativa SVGPath,.home .card SVGPath,.forte SVGPath { -fx-fill:#10243b; }
-.home { -fx-background-color:linear-gradient(to bottom right,#fffbf5,#fcf3e6); }
+#mainContentArea, .home, .aba { -fx-background-color:linear-gradient(to bottom right,#fffbf5,#fcf3e6); }
 .home .label,.estoque .label { -fx-text-fill:#10243b; }
 .titulo { -fx-font: bold italic 60px "Serif"; }
 .subtitulo { -fx-font: bold italic 21px "SansSerif"; }
 .slogan { -fx-font: italic 40px "Serif"; }
-.card { -fx-background-color:rgba(255,255,255,0.82); -fx-padding:28 6 22 6; -fx-background-radius:14; -fx-border-radius:14; -fx-border-color:#e6dfd6; -fx-effect:dropshadow(gaussian,rgba(20,35,55,0.08),12,0,0,4); }
+.faixa {
+    -fx-min-height: 7;
+    -fx-pref-height: 7;
+    -fx-max-height: 7;
+    -fx-background-color: #102842, #ffca22;
+    -fx-background-insets: 0, 0 0 3 0;
+}
+.card, .pagina .bloco, .pagina .moldura, .pagina .totalizacao, .pagina .mini-resumo,
+.estoque #busca, .estoque .table-view {
+    -fx-background-color: rgba(255,255,255,0.9);
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-border-color: #f0c413;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian,rgba(20,35,55,0.08),10,0,0,3);
+}
+.card { -fx-padding: 28 6 22 6; }
+.pagina .mini-resumo { -fx-padding: 16 6; }
+.pagina .totalizacao { -fx-padding: 9 16; }
+.pagina .detalhes { -fx-padding: 12; }
+.estoque #busca { -fx-padding: 8 14; }
+.estoque .table-view { -fx-padding: 7; }
 .forte { -fx-font-size:15px; -fx-font-weight:bold; -fx-graphic-text-gap:12; }
 .valor { -fx-font-size:22px; -fx-font-weight:bold; }
 .button { -fx-cursor:hand; }
-.estoque { -fx-padding:30; -fx-background-color:#f6f8fb; -fx-font-size:15px; }
+.estoque { -fx-padding:20 24 10; -fx-font-size:15px; }
 .estoque .button { -fx-padding:11 16; -fx-background-radius:8; }
-.estoque .table-view { -fx-background-color:white; -fx-fixed-cell-size:52; }
+.estoque .table-view { -fx-fixed-cell-size:52; }
 .estoque .table-cell { -fx-alignment:center-left; -fx-padding:0 14; }
 .estoque .table-row-cell:selected { -fx-background-color:#dcebf9; -fx-text-background-color:#10243b; }
 
 /* Área central das operações e fechamentos */
 .pagina {
-    -fx-background-color: #f6f8fb;
-    -fx-padding: 24;
+    -fx-padding: 16 24 10;
     -fx-font-size: 14px;
 }
 .pagina .label { -fx-text-fill: #10243b; }
 .pagina .cabecalho { -fx-font-size: 26px; -fx-font-weight: bold; }
-.pagina .bloco {
-    -fx-background-color: white;
-    -fx-padding: 18;
-    -fx-background-radius: 14;
-    -fx-border-radius: 14;
-    -fx-border-color: #e0e6ee;
-}
+.pagina .bloco { -fx-padding: 15; }
 .pagina .button { -fx-padding: 9 14; -fx-background-radius: 8; }
 .pagina .primario { -fx-padding: 12 20; }
 .pagina .primario:hover { -fx-background-color: #f3bd16; }
-.pagina .scroll-pane, .pagina .viewport { -fx-background-color: transparent; -fx-padding: 0; }
-.pagina .formulario { -fx-padding: 0 8 0 0; }
+.pagina .scroll-pane, .pagina .scroll-pane > .viewport { -fx-background-color: transparent; -fx-padding: 0; }
+.pagina .scroll-pane.moldura {
+    -fx-background-color: rgba(255,255,255,0.9);
+    -fx-padding: 7;
+}
+.pagina .moldura { -fx-padding: 7; }
+.pagina .formulario { -fx-padding: 2 9 6 2; }
 .pagina .text-field {
     -fx-padding: 8 10;
     -fx-background-color: white;
@@ -50,7 +69,7 @@
     -fx-border-radius: 8;
     -fx-prompt-text-fill: #64748b;
 }
-.pagina .text-field:focused { -fx-border-color: #2362a1; }
+.pagina .text-field:focused { -fx-border-color: #f0c413; }
 .pagina .linha-financeira, .pagina .linha-romaneio {
     -fx-spacing: 8;
     -fx-border-color: #e2e8f0;

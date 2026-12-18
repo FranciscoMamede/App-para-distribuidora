@@ -11,7 +11,7 @@ import javafx.scene.control.Label;
 import javafx.util.Duration;
 
 public class DashboardController {
-    @FXML private Label dia,semana,pessoas,mes,data;
+    @FXML private Label dia,semana,compras,mes,data;
     private final Timeline relogio=new Timeline(new KeyFrame(Duration.seconds(30),e->atualizar()));
 
     @FXML private void initialize() {
@@ -31,7 +31,7 @@ public class DashboardController {
             NumberFormat real=NumberFormat.getCurrencyInstance(new Locale("pt","BR"));
             dia.setText(real.format(valores[0]/100.0));
             semana.setText(real.format(valores[1]/100.0));
-            pessoas.setText(Long.toString(valores[2]));
+            compras.setText(real.format(valores[2]/100.0));
             mes.setText(real.format(valores[3]/100.0));
         } catch (Exception e) {
             relogio.stop();

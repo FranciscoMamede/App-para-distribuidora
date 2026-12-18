@@ -1,28 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaHistoricoBoletosController"
-      styleClass="pagina" spacing="16" prefWidth="980" prefHeight="700">
-    <Label text="Histórico de boletos" styleClass="cabecalho"/>
-    <HBox spacing="16" VBox.vgrow="ALWAYS">
-        <VBox styleClass="bloco" spacing="14" minWidth="365">
-            <Label text="Selecione um fechamento" styleClass="forte"/>
-            <ListView fx:id="listViewFechamentos" VBox.vgrow="ALWAYS"/>
-        </VBox>
-        <VBox spacing="16" HBox.hgrow="ALWAYS">
-            <GridPane styleClass="bloco" hgap="24" vgap="12">
-                <Label text="Total da relação"/><Label fx:id="lblResumoRelacao" text="R$ 0,00" GridPane.columnIndex="1" styleClass="forte"/>
-                <Label text="Total de créditos" GridPane.rowIndex="1"/><Label fx:id="lblResumoCreditos" text="R$ 0,00" GridPane.rowIndex="1" GridPane.columnIndex="1" styleClass="positivo"/>
-                <Label text="Soma geral" GridPane.rowIndex="2" styleClass="forte"/><Label fx:id="lblResumoGeral" text="R$ 0,00" GridPane.rowIndex="2" GridPane.columnIndex="1" styleClass="valor"/>
-            </GridPane>
-            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" prefWidth="480">
-                <VBox spacing="14" styleClass="bloco">
-                    <Label text="Detalhamento de créditos" styleClass="forte"/>
-                    <VBox fx:id="containerCreditos"/>
-                    <Label text="Estabelecimentos vinculados" styleClass="forte"/>
-                    <VBox fx:id="containerDetalhes"/>
-                </VBox>
-            </ScrollPane>
-        </VBox>
-    </HBox>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaHistoricoBoletosController" styleClass="aba">
+    <Region styleClass="faixa" mouseTransparent="true"/>
+    <VBox styleClass="pagina" spacing="16" VBox.vgrow="ALWAYS">
+        <Label text="Histórico de boletos" styleClass="cabecalho"/>
+        <HBox spacing="16" VBox.vgrow="ALWAYS">
+            <VBox styleClass="bloco" spacing="14" minWidth="365">
+                <Label text="Selecione um fechamento" styleClass="forte"/>
+                <ListView fx:id="listViewFechamentos" VBox.vgrow="ALWAYS"/>
+            </VBox>
+            <VBox spacing="16" HBox.hgrow="ALWAYS">
+                <HBox spacing="10">
+                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                        <Label text="Total da relação"/>
+                        <Label fx:id="lblResumoRelacao" text="R$ 0,00" styleClass="forte"/>
+                    </VBox>
+                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                        <Label text="Total de créditos"/>
+                        <Label fx:id="lblResumoCreditos" text="R$ 0,00" styleClass="positivo"/>
+                    </VBox>
+                    <VBox styleClass="mini-resumo" alignment="CENTER" spacing="8" prefWidth="160" HBox.hgrow="ALWAYS">
+                        <Label text="Soma geral"/>
+                        <Label fx:id="lblResumoGeral" text="R$ 0,00" styleClass="forte"/>
+                    </VBox>
+                </HBox>
+                <ScrollPane styleClass="moldura" fitToWidth="true" VBox.vgrow="ALWAYS" prefWidth="480">
+                    <VBox spacing="14" styleClass="detalhes">
+                        <Label text="Detalhamento de créditos" styleClass="forte"/>
+                        <VBox fx:id="containerCreditos"/>
+                        <Label text="Estabelecimentos vinculados" styleClass="forte"/>
+                        <VBox fx:id="containerDetalhes"/>
+                    </VBox>
+                </ScrollPane>
+            </VBox>
+        </HBox>
+    </VBox>
+    <fx:include source="Rodape.fxml"/>
 </VBox>

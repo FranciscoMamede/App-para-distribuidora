@@ -41,16 +41,18 @@ public class EstoqueTest {
         var saidas=List.of(new Item(produto(91),8000,450));
         registrar("venda","Ana",saidas,"");
         cadastrar("  ANA ");
+        assertEquals(1, funcionarios().stream().filter("Ana"::equalsIgnoreCase).count());
         assertThrows(SQLException.class,()->registrar("venda","Ana",saidas,""));
         GerenciadorBanco.inicializarBanco();
         assertEquals(42000,produto(91).getSaldo());
         assertEquals(antes[0]+3600,indicadores(hoje)[0]);
-        assertEquals(antes[2]+1,indicadores(hoje)[2]);
+        assertEquals(antes[2]+15000,indicadores(hoje)[2]);
         assertThrows(SQLException.class,()->estornar("compra"));
         assertThrows(SQLException.class,()->registrar("excesso","Bia",List.of(
                 new Item(produto(91),1000,300),new Item(produto(92),500,4000)),""));
         assertEquals(42000,produto(91).getSaldo());
-        assertEquals(antes[2]+1,indicadores(hoje)[2]);
+        assertEquals(antes[2]+15000,indicadores(hoje)[2]);
+        assertFalse(funcionarios().contains("Bia"));
         estornar("venda");
         assertEquals(antes[0],indicadores(hoje)[0]);
         assertThrows(SQLException.class,()->estornar("venda"));
@@ -59,6 +61,31 @@ public class EstoqueTest {
         try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement()) {
             assertEquals(4,s.executeQuery("SELECT count(*) FROM movimentos WHERE produto=91").getInt(1));
         }
+    }
+
+    @Test public void comprasDoMesSeguemDataOriginalECorrecoes() throws Exception {
+        LocalDate hoje = LocalDate.of(2024, 3, 15);
+        salvar(null, "Teste mensal", "kg", 125, 0);
+        Produto p = produtos().stream().filter(x -> x.getNome().equals("Teste mensal")).findFirst().orElseThrow();
+        try (Connection c = GerenciadorBanco.conectar(); PreparedStatement data = c.prepareStatement(
+                "UPDATE operacoes SET data=? WHERE id=?")) {
+            for (LocalDate dia : List.of(hoje.withDayOfMonth(1).minusDays(1), hoje.withDayOfMonth(1),
+                    hoje, hoje.plusDays(1))) {
+                registrar(dia.toString(), null, List.of(new Item(p, 1500, 125)), "");
+                data.setString(1, dia.atTime(23, 59).toString());
+                data.setString(2, dia.toString());
+                data.executeUpdate();
+            }
+        }
+        assertEquals(376, indicadores(hoje)[2]);
+        corrigir("2024-03-01", p.getId(), "2,500");
+        assertEquals(501, indicadores(hoje)[2]);
+        corrigir("2024-03-01", p.getId(), "0,500");
+        assertEquals(251, indicadores(hoje)[2]);
+        estornar("2024-03-01");
+        assertEquals(188, indicadores(hoje)[2]);
+        estornar(hoje.toString());
+        assertEquals(0, indicadores(hoje)[2]);
     }
 
     @Test public void cadastroEAjuste() throws Exception {

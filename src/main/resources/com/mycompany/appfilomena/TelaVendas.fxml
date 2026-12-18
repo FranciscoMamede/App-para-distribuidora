@@ -1,24 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaVendasController"
-      styleClass="pagina" spacing="16" prefWidth="980" prefHeight="700">
-    <HBox alignment="CENTER_LEFT">
-        <Label text="Romaneio de compra" styleClass="cabecalho"/>
-        <Region HBox.hgrow="ALWAYS"/><Button text="Adicionar produto" onAction="#adicionar"/>
-    </HBox>
-    <HBox styleClass="colunas">
-        <Label text="Produto" prefWidth="350"/>
-        <Label text="Custo unitário" prefWidth="150" alignment="CENTER"/>
-        <Label text="Quantidade" prefWidth="180" alignment="CENTER"/>
-        <Label text="Valor total" prefWidth="180" alignment="CENTER_RIGHT"/>
-    </HBox>
-    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
-        <VBox fx:id="containerLinhasProdutos"/>
-    </ScrollPane>
-    <HBox alignment="CENTER_LEFT" spacing="16">
-        <Label text="Total geral" styleClass="forte"/><Label fx:id="lblTotalVenda" text="R$ 0,00" styleClass="valor"/>
-        <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="btnFinalizar" text="Finalizar compra" styleClass="primario" onAction="#finalizarVenda"/>
-    </HBox>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaVendasController" styleClass="aba">
+    <Region styleClass="faixa" mouseTransparent="true"/>
+    <VBox styleClass="pagina" spacing="16" VBox.vgrow="ALWAYS">
+        <HBox alignment="CENTER_LEFT">
+            <Label text="Romaneio de compra" styleClass="cabecalho"/>
+            <Region HBox.hgrow="ALWAYS"/><Button text="Adicionar produto" onAction="#adicionar"/>
+        </HBox>
+        <VBox styleClass="moldura" VBox.vgrow="ALWAYS">
+            <HBox styleClass="colunas">
+                <Label text="Produto" prefWidth="350"/>
+                <Label text="Custo unitário" prefWidth="150" alignment="CENTER"/>
+                <Label text="Quantidade" prefWidth="180" alignment="CENTER"/>
+                <Label text="Valor total" prefWidth="180" alignment="CENTER_RIGHT"/>
+            </HBox>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                <VBox fx:id="containerLinhasProdutos"/>
+            </ScrollPane>
+        </VBox>
+        <HBox styleClass="totalizacao" alignment="CENTER_LEFT" spacing="16">
+            <Label text="Total geral" styleClass="forte"/><Label fx:id="lblTotalVenda" text="R$ 0,00" styleClass="valor"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnFinalizar" text="Finalizar compra" styleClass="primario" onAction="#finalizarVenda"/>
+        </HBox>
+    </VBox>
+    <fx:include source="Rodape.fxml"/>
 </VBox>
