@@ -82,8 +82,8 @@ public final class Estoque {
         Integer id=null;
         try (Statement s=c.createStatement(); ResultSet r=s.executeQuery("SELECT id,nome FROM produtos")) {
             while (r.next()) {
-                String atual=chave(r.getString("nome"));
-                if (atual.equals(chave(nome)) || (anterior!=null && atual.equals(chave(anterior)))) {
+                String atual=nomeCatalogo(r.getString("nome"));
+                if (atual.equals(nomeCatalogo(nome)) || (anterior!=null && atual.equals(nomeCatalogo(anterior)))) {
                     if (id!=null) throw new SQLException("Cadastros duplicados para "+nome+". Confira os nomes antes de migrar.");
                     id=r.getInt("id");
                 }
@@ -98,20 +98,79 @@ public final class Estoque {
         }
     }
 
+    private static String nomeCatalogo(String nome) {
+        return java.text.Normalizer.normalize(chave(nome), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+    }
+
+    static void precosIniciais(Connection c) throws SQLException {
+        Map<String, Long> catalogo = new LinkedHashMap<>();
+        catalogo.put("Leite Pasteurizado Integral Filomena", 420L);
+        catalogo.put("Queijo Mussarela Barra G", 13500L);
+        catalogo.put("Manteiga de Leite Pote 200 g", 5250L);
+        catalogo.put("Manteiga de Leite Pote 500 g", 4600L);
+        catalogo.put("Queijo Mussarela Barra Pequena", 9200L);
+        catalogo.put("Bebida Láctea Filomena Mor 1000 g", 600L);
+        Map<String, Integer> ordens = new HashMap<>();
+        Map<String, Long> precos = new HashMap<>();
+        for (var item : catalogo.entrySet()) {
+            String nome = nomeCatalogo(item.getKey());
+            ordens.put(nome, ordens.size() + 1);
+            precos.put(nome, item.getValue());
+        }
+        try (Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT id,nome FROM produtos WHERE ativo=1");
+             PreparedStatement p = c.prepareStatement("UPDATE produtos SET ordem=?, venda_centavos=? WHERE id=?")) {
+            while (r.next()) {
+                String nome = nomeCatalogo(r.getString("nome"));
+                p.setInt(1, ordens.getOrDefault(nome, 9999));
+                p.setLong(2, precos.getOrDefault(nome, 0L));
+                p.setInt(3, r.getInt("id"));
+                p.addBatch();
+            }
+            p.executeBatch();
+        }
+    }
+
+    public static final class AlteracaoPreco {
+        private final int id;
+        private final long custo, venda;
+
+        public AlteracaoPreco(int id, long custo, long venda) {
+            if (custo < 0 || venda < 0) throw new IllegalArgumentException("Preço negativo.");
+            this.id = id;
+            this.custo = custo;
+            this.venda = venda;
+        }
+    }
+
+    public static void atualizarPrecos(List<AlteracaoPreco> alteracoes) throws SQLException {
+        transacao(c -> {
+            for (AlteracaoPreco a : alteracoes) {
+                executar(c, "UPDATE produtos SET preco=?, venda_centavos=? WHERE id=? AND ativo=1",
+                        BigDecimal.valueOf(a.custo, 2), a.venda, a.id);
+            }
+        });
+    }
+
+    public static long quantidadeInteira(String texto) {
+        if (texto != null && texto.contains(","))
+            throw new IllegalArgumentException("Informe uma quantidade inteira, sem vírgula.");
+        return numero(texto, 3);
+    }
+
     public static void validarUnidade(String unidade,long mil) {
-        if (!unidade.equals("kg") && !unidade.equals("litro") && mil%1000!=0)
-            throw new IllegalArgumentException("Informe uma quantidade inteira para "+unidade+".");
+        if (mil % 1000 != 0)
+            throw new IllegalArgumentException("Informe uma quantidade inteira (sem vírgula) para o estoque de " + unidade + ".");
     }
 
     public static long converter(long valor,long preco,String unidade,String nome) {
-        if (preco<=0) throw new IllegalArgumentException("Peça ao administrador para configurar o preço de venda de "+nome+" em Estoque → Editar.");
+        if (preco <= 0) throw new IllegalArgumentException("Configure o preço de venda de " + nome + " em Alterar preços.");
         try {
-            int casas=unidade.equals("kg") || unidade.equals("litro") ? 3 : 0;
-            return BigDecimal.valueOf(valor).divide(BigDecimal.valueOf(preco),casas,RoundingMode.UNNECESSARY)
+            return BigDecimal.valueOf(valor).divide(BigDecimal.valueOf(preco), 0, RoundingMode.UNNECESSARY)
                     .movePointRight(3).longValueExact();
         } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException(nome+": o valor deve corresponder a "+(unidade.equals("kg") || unidade.equals("litro")
-                    ? "uma quantidade com até três casas decimais." : "uma quantidade inteira. Confira o preço e o valor vendido."));
+            throw new IllegalArgumentException(nome + ": o valor deve corresponder a uma quantidade inteira. Confira o preço e o valor vendido.");
         }
     }
 
@@ -151,7 +210,7 @@ public final class Estoque {
 
     public static List<Produto> produtos() throws SQLException {
         try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement();
-             ResultSet r=s.executeQuery("SELECT * FROM saldos WHERE ativo=1 ORDER BY nome COLLATE NOCASE")) {
+             ResultSet r=s.executeQuery("SELECT * FROM saldos WHERE ativo=1 ORDER BY ordem ASC, nome COLLATE NOCASE ASC")) {
             List<Produto> lista=new ArrayList<>();
             while (r.next()) {
                 Produto p=new Produto(r.getInt("id"),r.getString("nome"),r.getDouble("preco"),r.getBoolean("eh_por_peso"));
@@ -173,6 +232,7 @@ public final class Estoque {
     public static void salvar(Produto antigo,String nome,String unidade,long preco,long inicial,
                               String categoria,long venda,Long minimo) throws SQLException {
         validarUnidade(unidade,inicial);
+        if (minimo != null) validarUnidade(unidade, minimo);
         String busca=chave(nome);
         if (unidade.isBlank() || preco<0 || inicial<0) throw new IllegalArgumentException("Revise unidade, preço e quantidade.");
         transacao(c -> {
@@ -212,8 +272,14 @@ public final class Estoque {
                     if (!r.next() || r.getLong(1)!=p.getSaldo()) throw new SQLException("Saldo alterado. Atualize a tela.");
                 }
             }
+            validarMovimentoLegado(p.getSaldo());
             ajuste(c,p.getId(),saldo-p.getSaldo(),motivo);
         });
+    }
+
+    private static void validarMovimentoLegado(long mil) throws SQLException {
+        if (mil % 1000 != 0) throw new SQLException("Esta operação geraria uma movimentação fracionária. "
+                + "Revise o registro antigo antes de continuar.");
     }
 
     private static void ajuste(Connection c,int produto,long delta,String motivo) throws SQLException {
@@ -231,9 +297,11 @@ public final class Estoque {
         if (pagaMil < 0) throw new IllegalArgumentException("Quantidade comprada inválida.");
         validarUnidade(unidade, pagaMil);
         if (!temBonificacao(categoria)) return pagaMil;
-        int casas = "kg".equals(unidade) || "litro".equals(unidade) ? 3 : 0;
-        return BigDecimal.valueOf(pagaMil, 3).multiply(BigDecimal.valueOf(100))
-                .divide(BigDecimal.valueOf(99), casas, RoundingMode.HALF_UP).movePointRight(3).longValueExact();
+        BigDecimal total = BigDecimal.valueOf(pagaMil, 3).multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(99), 10, RoundingMode.HALF_UP);
+        BigDecimal inteiro = total.setScale(0, RoundingMode.FLOOR);
+        if (total.subtract(inteiro).compareTo(new BigDecimal("0.49")) > 0) inteiro = inteiro.add(BigDecimal.ONE);
+        return inteiro.movePointRight(3).longValueExact();
     }
 
     public static String resumoBonificacoes(List<Item> itens) {
@@ -432,7 +500,7 @@ public final class Estoque {
                     int venda=r.getInt("venda");
                     long preco=r.getLong("preco_centavos");
                     long anterior=r.getLong("efetivo");
-                    long alvo=venda==0?numero(novo,3):-converter(numero(novo,2),preco,unidade,r.getString("nome"));
+                    long alvo=venda==0?quantidadeInteira(novo):-converter(numero(novo,2),preco,unidade,r.getString("nome"));
                     long bonusAlvo = 0;
                     if (venda == 0) {
                         // Mantém a regra original mesmo se o cadastro mudar. Compras antigas não tinham bônus.
@@ -441,6 +509,8 @@ public final class Estoque {
                         bonusAlvo = alvo - paga;
                     }
                     validarUnidade(unidade,alvo);
+                    validarMovimentoLegado(anterior);
+                    validarMovimentoLegado(r.getLong("bonus_atual"));
                     if (alvo==anterior) return;
                     if (alvo==0) throw new SQLException("Para cancelar a operação inteira, use Estornar.");
                     String id=UUID.randomUUID().toString();
@@ -469,6 +539,17 @@ public final class Estoque {
                 p.setString(1,original);
                 try (ResultSet r=p.executeQuery()) {
                     if (r.next()) throw new SQLException("Produto excluído ou com unidade diferente. Estorno bloqueado.");
+                }
+            }
+            try (PreparedStatement p = c.prepareStatement("SELECT sum(m.delta),sum(m.bonificacao_mil) FROM movimentos m "
+                    + "JOIN operacoes o ON o.id=m.operacao WHERE o.id=? OR o.corrige=? GROUP BY m.produto")) {
+                p.setString(1, original);
+                p.setString(2, original);
+                try (ResultSet r = p.executeQuery()) {
+                    while (r.next()) {
+                        validarMovimentoLegado(r.getLong(1));
+                        validarMovimentoLegado(r.getLong(2));
+                    }
                 }
             }
             executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos,bonificacao_mil)"
@@ -518,9 +599,11 @@ public final class Estoque {
 
     public static final class ProdutoVendido {
         public final String nome, unidade;
+        public final long posicao;
         public long mil, centavos;
 
-        private ProdutoVendido(String nome, String unidade) {
+        private ProdutoVendido(String nome, String unidade, long posicao) {
+            this.posicao = posicao;
             this.nome = nome;
             this.unidade = unidade;
         }
@@ -533,14 +616,14 @@ public final class Estoque {
         private String ultimaVenda;
 
         // A consulta entrega as linhas de cada venda juntas.
-        private void adicionar(String venda, int produto, String nome, String unidade, long mil, long valor) {
+        private void adicionar(String venda, int produto, String nome, String unidade, long mil, long valor, long posicao) {
             if (!venda.equals(ultimaVenda)) {
                 acertos++;
                 ultimaVenda = venda;
             }
             centavos = Math.addExact(centavos, valor);
             ProdutoVendido item = produtos.computeIfAbsent(produto + ":" + unidade,
-                    chave -> new ProdutoVendido(nome, unidade));
+                    chave -> new ProdutoVendido(nome, unidade, posicao));
             item.mil = Math.addExact(item.mil, mil);
             item.centavos = Math.addExact(item.centavos, valor);
         }
@@ -571,9 +654,11 @@ public final class Estoque {
         // Correções pertencem à data da venda raiz. Arredondar apenas após obter o
         // saldo efetivo de cada item, antes de agregar vendas com preços distintos.
         String sql = "WITH itens AS (SELECT raiz.funcionario, raiz.id venda, date(raiz.data) dia,"
-                + " m.produto, m.nome, m.unidade, m.preco_centavos, -sum(m.delta) mil"
+                + " m.produto, m.nome, m.unidade, m.preco_centavos, -sum(m.delta) mil,"
+                + " dense_rank() OVER (ORDER BY coalesce(p.ordem,9999), m.nome COLLATE NOCASE, m.produto, m.unidade) posicao"
                 + " FROM movimentos m JOIN operacoes o ON o.id=m.operacao"
                 + " JOIN operacoes raiz ON raiz.id=coalesce(o.corrige,o.id)"
+                + " LEFT JOIN produtos p ON p.id=m.produto"
                 + " WHERE raiz.tipo='Venda' AND date(raiz.data) BETWEEN ? AND ?"
                 + " AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna=raiz.id)"
                 + " GROUP BY raiz.id,m.produto,m.unidade,m.preco_centavos HAVING sum(m.delta)<>0)"
@@ -596,9 +681,9 @@ public final class Estoque {
                     String nome = r.getString("nome"), unidade = r.getString("unidade");
                     for (var destino : List.of(funcionario, resumo.geral)) {
                         if (!dia.isBefore(resumo.segunda) && !dia.isAfter(resumo.domingo))
-                            destino.semana.adicionar(venda, produto, nome, unidade, mil, valor);
+                            destino.semana.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"));
                         if (!dia.isBefore(resumo.inicioMes) && !dia.isAfter(resumo.fimMes))
-                            destino.mes.adicionar(venda, produto, nome, unidade, mil, valor);
+                            destino.mes.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"));
                     }
                 }
             }

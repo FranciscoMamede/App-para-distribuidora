@@ -87,6 +87,14 @@ public class TelaVendasController implements Initializable {
     private void abrirFormulario(Produto produto) {
         if (!FormularioProduto.abrir(produto, false)) return;
         if (produto != null) produtoSelecionado = produto.getId();
+        recarregarProdutos();
+    }
+
+    @FXML private void alterarPrecos() {
+        if (FormularioPrecos.abrir()) recarregarProdutos();
+    }
+
+    private void recarregarProdutos() {
         Map<Integer,String> valores = new HashMap<>();
         mapaCamposQuantidade.forEach((id,campo)->valores.put(id,campo.getText()));
         carregarProdutosDoBanco();
@@ -177,7 +185,7 @@ public class TelaVendasController implements Initializable {
             String texto = mapaCamposQuantidade.get(p.getId()).getText();
             Label aviso = avisosBonus.get(p.getId());
             aviso.setText("");
-            long mil = texto.isBlank() ? 0 : Estoque.numero(texto, 3);
+            long mil = texto.isBlank() ? 0 : Estoque.quantidadeInteira(texto);
             long preco = Math.round(p.getPreco() * 100);
             long valor = Estoque.subtotal(mil, preco);
             mapaLabelsSubtotal.get(p.getId()).setText("R$ " + formatadorMoeda.format(valor / 100.0));

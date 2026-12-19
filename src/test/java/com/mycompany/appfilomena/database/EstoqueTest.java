@@ -18,7 +18,7 @@ public class EstoqueTest {
         try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + banco);
              Statement s = c.createStatement()) {
             s.execute("CREATE TABLE produtos(id INTEGER PRIMARY KEY, nome TEXT, preco REAL, eh_por_peso INTEGER)");
-            s.execute("INSERT INTO produtos VALUES(91,'Leite',3,0),(92,'Queijo',50,1)");
+            s.execute("INSERT INTO produtos VALUES(91,'Leite',3,0),(92,'Queijo',50,1),(93,'  BEBIDA   LACTEA Filomena Mor 1000 g ',3.90,0)");
             s.execute("CREATE TABLE fechamentos_boletos(id INTEGER PRIMARY KEY, data TEXT, total_geral REAL)");
             s.execute("INSERT INTO fechamentos_boletos VALUES(1,'20/05/2026',123.45)");
         }
@@ -51,7 +51,7 @@ public class EstoqueTest {
         assertEquals(antes[2]+15000,indicadores(hoje)[2]);
         assertThrows(SQLException.class,()->estornar("compra"));
         assertThrows(SQLException.class,()->registrar("excesso","Bia",List.of(
-                new Item(produto(91),1000,300),new Item(produto(92),500,4000)),""));
+                new Item(produto(91),1000,300),new Item(produto(92),1000,4000)),""));
         assertEquals(42000,produto(91).getSaldo());
         assertEquals(antes[2]+15000,indicadores(hoje)[2]);
         assertFalse(funcionarios().contains("Bia"));
@@ -73,33 +73,35 @@ public class EstoqueTest {
                 "UPDATE operacoes SET data=? WHERE id=?")) {
             for (LocalDate dia : List.of(hoje.withDayOfMonth(1).minusDays(1), hoje.withDayOfMonth(1),
                     hoje, hoje.plusDays(1))) {
-                registrar(dia.toString(), null, List.of(new Item(p, 1500, 125)), "");
+                registrar(dia.toString(), null, List.of(new Item(p, 2000, 125)), "");
                 data.setString(1, dia.atTime(23, 59).toString());
                 data.setString(2, dia.toString());
                 data.executeUpdate();
             }
         }
-        assertEquals(376, indicadores(hoje)[2]);
-        corrigir("2024-03-01", p.getId(), "2,500");
-        assertEquals(501, indicadores(hoje)[2]);
-        corrigir("2024-03-01", p.getId(), "0,500");
-        assertEquals(251, indicadores(hoje)[2]);
+        assertEquals(500, indicadores(hoje)[2]);
+        corrigir("2024-03-01", p.getId(), "3");
+        assertEquals(625, indicadores(hoje)[2]);
+        corrigir("2024-03-01", p.getId(), "1");
+        assertEquals(375, indicadores(hoje)[2]);
         estornar("2024-03-01");
-        assertEquals(188, indicadores(hoje)[2]);
+        assertEquals(250, indicadores(hoje)[2]);
         estornar(hoje.toString());
         assertEquals(0, indicadores(hoje)[2]);
     }
 
     @Test public void cadastroEAjuste() throws Exception {
         assertEquals("kg",produto(92).getUnidade());
-        salvar(null,"Nata","kg",1800,numero("0,125",3));
+        assertThrows(IllegalArgumentException.class, () -> salvar(null,"Nata","kg",1800,125));
+        assertThrows(IllegalArgumentException.class, () -> salvar(null,"Nata","kg",1800,0,"Outros",0,500L));
+        salvar(null,"Nata","kg",1800,1000);
         Produto p=produtos().stream().filter(x->x.getNome().equals("Nata")).findFirst().orElseThrow();
-        assertEquals(125,p.getSaldo());
+        assertEquals(1000,p.getSaldo());
         salvar(p,"Nata fresca","kg",1900,0);
         assertEquals("Nata fresca",produto(p.getId()).getNome());
         assertThrows(SQLException.class,()->excluir(p));
         ajustar(p,0,"Contagem");
-        assertThrows(SQLException.class,()->ajustar(p,300,"Ajuste desatualizado"));
+        assertThrows(SQLException.class,()->ajustar(p,3000,"Ajuste desatualizado"));
         excluir(produto(p.getId()));
         assertFalse(produtos().stream().anyMatch(x->x.getId()==p.getId()));
         assertThrows(IllegalArgumentException.class,()->numero("-2",3));
@@ -121,8 +123,8 @@ public class EstoqueTest {
     @Test public void conferenciaPorProduto() throws Exception {
         assertEquals(6000,converter(12000,2000,"pote","500 g"));
         assertEquals(8000,converter(8000,1000,"pote","200 g"));
-        assertEquals(125,converter(250,2000,"kg","Queijo"));
-        assertEquals(500,converter(200,400,"litro","Leite"));
+        assertThrows(IllegalArgumentException.class,()->converter(250,2000,"kg","Queijo"));
+        assertThrows(IllegalArgumentException.class,()->converter(200,400,"litro","Leite"));
         assertThrows(IllegalArgumentException.class,()->converter(12300,2000,"pote","500 g"));
         assertThrows(IllegalArgumentException.class,()->converter(100,300,"kg","Queijo"));
         assertThrows(IllegalArgumentException.class,()->converter(100,0,"pote","200 g"));
@@ -245,7 +247,7 @@ public class EstoqueTest {
     }
 
     @Test public void semanaEntreDoisMeses() throws Exception {
-        var item = new Item(novo("Creme", "kg", 101), 500, 101);
+        var item = new Item(novo("Creme", "kg", 101), 1000, 101);
         cadastrar("Sem vendas");
         vendaEm("domingo", "Lucia", "2024-01-28", item);
         vendaEm("segunda", "Lucia", "2024-01-29", item);
@@ -257,43 +259,43 @@ public class EstoqueTest {
         var resumo = resumoVendas(LocalDate.of(2024, 2, 1));
         assertEquals(0, pessoa(resumo, "Sem vendas").semana.acertos);
         assertEquals(0, pessoa(resumo, "Lucia").mes.centavos);
-        assertEquals(51, pessoa(resumo, "Lucia").semana.centavos);
+        assertEquals(101, pessoa(resumo, "Lucia").semana.centavos);
         assertEquals(2, pessoa(resumo, "Luiz").semana.acertos);
         assertEquals(3, resumo.geral.semana.acertos);
-        assertEquals(153, resumo.geral.semana.centavos);
+        assertEquals(303, resumo.geral.semana.centavos);
         assertEquals(4, resumo.geral.mes.acertos);
-        assertEquals(204, resumo.geral.mes.centavos);
+        assertEquals(404, resumo.geral.mes.centavos);
     }
 
     @Test public void consolidadoCorrigidoEEstornado() throws Exception {
         Produto queijo = novo("Minas", "kg", 1000);
         Produto leite = novo("Integral", "litro", 405);
         vendaEm("r1", "Rita", "2023-06-14", new Item(queijo, 1000, 1000), new Item(leite, 1000, 405));
-        vendaEm("r2", "Rui", "2023-06-15", new Item(queijo, 500, 1000));
+        vendaEm("r2", "Rui", "2023-06-15", new Item(queijo, 1000, 1000));
         LocalDate dia = LocalDate.of(2023, 6, 15);
-        assertEquals(1905, resumoVendas(dia).geral.mes.centavos);
-        corrigir("r1", queijo.getId(), "12,50");
+        assertEquals(2405, resumoVendas(dia).geral.mes.centavos);
+        corrigir("r1", queijo.getId(), "20,00");
         var resumo = resumoVendas(dia);
         var rita = pessoa(resumo, "Rita");
         assertEquals(1, rita.semana.acertos);
-        assertEquals(1655, rita.mes.centavos);
+        assertEquals(2405, rita.mes.centavos);
         String chave = queijo.getId() + ":kg";
-        assertEquals(1250, rita.semana.produtos.get(chave).mil);
+        assertEquals(2000, rita.semana.produtos.get(chave).mil);
         for (Periodo periodo : List.of(resumo.geral.semana, resumo.geral.mes)) {
             assertEquals(2, periodo.acertos);
-            assertEquals(2155, periodo.centavos);
+            assertEquals(3405, periodo.centavos);
             assertEquals(2, periodo.produtos.size());
-            assertEquals(1750, periodo.produtos.get(chave).mil);
-            assertEquals(1750, periodo.produtos.get(chave).centavos);
+            assertEquals(3000, periodo.produtos.get(chave).mil);
+            assertEquals(3000, periodo.produtos.get(chave).centavos);
             assertEquals("kg", periodo.produtos.get(chave).unidade);
         }
         estornar("r1");
         resumo = resumoVendas(dia);
         assertEquals(0, pessoa(resumo, "Rita").mes.acertos);
-        assertEquals(500, resumo.geral.semana.centavos);
-        assertEquals(500, resumo.geral.mes.centavos);
+        assertEquals(1000, resumo.geral.semana.centavos);
+        assertEquals(1000, resumo.geral.mes.centavos);
         assertEquals(1, resumo.geral.mes.produtos.size());
-        assertEquals(500, resumo.geral.semana.produtos.get(chave).mil);
+        assertEquals(1000, resumo.geral.semana.produtos.get(chave).mil);
     }
 
     @Test public void excluirSomenteFuncionarioSemHistorico() throws Exception {
@@ -336,7 +338,7 @@ public class EstoqueTest {
         assertEquals(2000000, calcularQuantidadeComBonificacao(1980000, "Bebida Láctea", "embalagem"));
         assertEquals(1000000, calcularQuantidadeComBonificacao(990000, "Leite", "litro"));
         assertEquals(101000, calcularQuantidadeComBonificacao(100000, "Bebida Láctea", "embalagem"));
-        assertEquals(101010, calcularQuantidadeComBonificacao(100000, "Leite", "litro"));
+        assertEquals(101000, calcularQuantidadeComBonificacao(100000, "Leite", "litro"));
         assertEquals(100000, calcularQuantidadeComBonificacao(100000, "Manteiga", "pote"));
         assertEquals(100000, calcularQuantidadeComBonificacao(100000, "Outros", "kg"));
     }
@@ -367,5 +369,49 @@ public class EstoqueTest {
             }
             assertFalse(r.next());
         }
+    }
+
+    @Test public void inteirosEArredondamentoComLimiteDeQuarentaENove() {
+        for (String unidade : List.of("kg", "litro", "pote")) {
+            assertThrows(IllegalArgumentException.class, () -> validarUnidade(unidade, 125));
+            assertThrows(IllegalArgumentException.class, () -> converter(210, 420, unidade, "Produto"));
+            assertEquals(2000, converter(840, 420, unidade, "Produto"));
+        }
+        assertThrows(IllegalArgumentException.class, () -> quantidadeInteira("1,00"));
+        assertEquals(1980000, quantidadeInteira("1.980"));
+        assertEquals(148000, calcularQuantidadeComBonificacao(147000, "Leite", "litro"));
+        assertEquals(150000, calcularQuantidadeComBonificacao(148000, "Leite", "litro"));
+        assertEquals(151000, calcularQuantidadeComBonificacao(149000, "Bebida Láctea", "embalagem"));
+    }
+
+    @Test public void catalogoUnicoEPrecosAtomicos() throws Exception {
+        var nomes = List.of("Leite Pasteurizado Integral Filomena", "Queijo Mussarela Barra G",
+                "Manteiga de Leite Pote 200 g", "Manteiga de Leite Pote 500 g",
+                "Queijo Mussarela Barra Pequena", "Bebida Láctea Filomena Mor 1000 g",
+                "Queijo Mussarela Trança", "Queijo Mussarela Tubular");
+        long[] precos = {420,13500,5250,4600,9200,600,0,0};
+        var lista = produtos();
+        for (int i = 0; i < 6; i++) assertEquals(nomes.get(i), lista.get(i).getNome());
+        try (Connection c = GerenciadorBanco.conectar(); PreparedStatement p = c.prepareStatement(
+                "SELECT ordem,venda_centavos FROM produtos WHERE nome=?")) {
+            for (int i = 0; i < nomes.size(); i++) {
+                p.setString(1, nomes.get(i));
+                try (ResultSet r = p.executeQuery()) {
+                    assertTrue(r.next());
+                    assertEquals(i < 6 ? i + 1 : 9999, r.getInt(1));
+                    assertEquals(precos[i], r.getLong(2));
+                }
+            }
+        }
+        assertEquals(93, lista.get(5).getId());
+        assertEquals(1, lista.stream().filter(p -> nomes.get(5).equals(p.getNome())).count());
+        int id = lista.get(0).getId();
+        var alteracao = new AlteracaoPreco(id, 375, 455);
+        assertThrows(SQLException.class, () -> atualizarPrecos(List.of(alteracao, new AlteracaoPreco(-1, 1, 1))));
+        assertEquals(420, produto(id).getVenda());
+        atualizarPrecos(List.of(alteracao));
+        GerenciadorBanco.inicializarBanco();
+        assertEquals(455, produto(id).getVenda());
+        assertEquals(3.75, produto(id).getPreco(), 0.001);
     }
 }

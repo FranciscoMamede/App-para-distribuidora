@@ -100,6 +100,10 @@ public class TelaEstoqueController {
         return p;
     }
 
+    @FXML private void alterarPrecos() {
+        if (FormularioPrecos.abrir()) carregar("Preços atualizados.");
+    }
+
     @FXML private void adicionar() { formulario(null,false); }
     @FXML private void editar() {
         Produto p=selecionado();

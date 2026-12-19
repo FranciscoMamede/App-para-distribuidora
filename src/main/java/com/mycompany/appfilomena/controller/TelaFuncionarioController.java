@@ -62,6 +62,10 @@ public class TelaFuncionarioController implements Initializable {
         if (FormularioProduto.abrir(null,false)) carregarItens();
     }
 
+    @FXML private void alterarPrecos() {
+        if (FormularioPrecos.abrir()) carregarItens();
+    }
+
     private void carregarItens() {
         try {
             List<Produto> produtos=Estoque.produtos();
@@ -69,25 +73,19 @@ public class TelaFuncionarioController implements Initializable {
             for (Linha linha:linhas) anteriores.put(linha.produto.getId(),linha.valor.getText());
             linhas.clear();
             itens.getChildren().clear();
-            for (String categoria:Estoque.CATEGORIAS) {
-                Label titulo=new Label(categoria);
-                titulo.getStyleClass().add("forte");
-                itens.getChildren().add(titulo);
-                for (Produto p:produtos) {
-                    if (!categoria.equals(p.getCategoria())) continue;
-                    Linha linha=new Linha(p);
-                    linha.valor.setText(anteriores.getOrDefault(p.getId(),""));
-                    linhas.add(linha);
-                    Label nome=new Label(p.getNome());
-                    nome.getStyleClass().add("descricao");
-                    nome.setPrefWidth(320);
-                    nome.setWrapText(true);
-                    Label real=new Label("R$");
-                    real.getStyleClass().add("descricao");
-                    HBox bloco=new HBox(8,nome,real,linha.valor);
-                    bloco.setAlignment(Pos.CENTER_LEFT);
-                    itens.getChildren().add(bloco);
-                }
+            for (Produto p : produtos) {
+                Linha linha=new Linha(p);
+                linha.valor.setText(anteriores.getOrDefault(p.getId(),""));
+                linhas.add(linha);
+                Label nome=new Label(p.getNome());
+                nome.getStyleClass().add("descricao");
+                nome.setPrefWidth(320);
+                nome.setWrapText(true);
+                Label real=new Label("R$");
+                real.getStyleClass().add("descricao");
+                HBox bloco=new HBox(8,nome,real,linha.valor);
+                bloco.setAlignment(Pos.CENTER_LEFT);
+                itens.getChildren().add(bloco);
             }
             recalcularAcerto();
         } catch (Exception ex) { TelaInicialController.erro(ex); }
@@ -217,7 +215,7 @@ public class TelaFuncionarioController implements Initializable {
             valor.setId("valor"+produto.getId());
             valor.setPromptText("0,00");
             valor.setPrefWidth(115);
-            valor.setTooltip(new Tooltip(produto.getVenda()==0?"Configure o preço de venda em Estoque → Editar":
+            valor.setTooltip(new Tooltip(produto.getVenda()==0?"Configure o preço de venda em Alterar preços":
                     "R$ "+formatadorMoeda.format(BigDecimal.valueOf(produto.getVenda(),2))+" por "+produto.getUnidade()));
             valor.textProperty().addListener((obs, a, b) -> recalcularAcerto());
         }

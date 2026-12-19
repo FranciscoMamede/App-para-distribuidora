@@ -38,10 +38,10 @@ final class FormularioProduto {
         d.getDialogPane().getButtonTypes().addAll(salvar,ButtonType.CANCEL);
         d.getDialogPane().lookupButton(salvar).addEventFilter(javafx.event.ActionEvent.ACTION,e->{
             try {
-                if (ajuste) Estoque.ajustar(p,Estoque.numero(qtd.getText(),3),motivo.getText());
-                else Estoque.salvar(p,produto.getText(),un.getValue(),Estoque.numero(preco.getText(),2),Estoque.numero(qtd.getText(),3),
+                if (ajuste) Estoque.ajustar(p,Estoque.quantidadeInteira(qtd.getText()),motivo.getText());
+                else Estoque.salvar(p,produto.getText(),un.getValue(),Estoque.numero(preco.getText(),2),Estoque.quantidadeInteira(qtd.getText()),
                         categoria.getValue(),venda.getText().isBlank()?0:Estoque.numero(venda.getText(),2),
-                        minimo.getText().isBlank()?null:Estoque.numero(minimo.getText(),3));
+                        minimo.getText().isBlank()?null:Estoque.quantidadeInteira(minimo.getText()));
             } catch (Exception ex) { e.consume(); erro(ex); }
         });
         return d.showAndWait().orElse(null)==salvar;

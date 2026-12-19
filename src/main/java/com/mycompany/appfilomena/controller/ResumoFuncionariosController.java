@@ -135,6 +135,7 @@ public final class ResumoFuncionariosController {
             Set<String> chaves = new LinkedHashSet<>(geral.semana.produtos.keySet());
             chaves.addAll(geral.mes.produtos.keySet());
             produtos.getItems().setAll(chaves);
+            produtos.getItems().sort(Comparator.comparingLong(k -> item(k).posicao));
             produtos.sort();
             produtos.refresh();
             totais.setText("Total da semana: " + reais(geral.semana.centavos)
@@ -157,6 +158,7 @@ public final class ResumoFuncionariosController {
         if (pessoa != null) {
             Periodo dados = periodo.getSelectionModel().getSelectedIndex() == 0 ? pessoa.semana : pessoa.mes;
             detalhes.getItems().setAll(dados.produtos.values());
+            detalhes.getItems().sort(Comparator.comparingLong(p -> p.posicao));
             detalhes.sort();
         }
     }

@@ -94,7 +94,14 @@ public class GerenciadorBanco {
             boolean hora = faltaColuna(conn, "fechamentos_boletos", "hora");
             boolean bonus = faltaColuna(conn, "movimentos", "bonificacao_mil");
             boolean categoria = faltaColuna(conn, "movimentos", "categoria_compra");
-            if ((instalar || migrar || criarAcertos || hora || bonus || categoria) && new java.io.File(ARQUIVO).length() > 0) {
+            boolean ordem = faltaColuna(conn, "produtos", "ordem");
+            boolean aplicarCatalogo = faltaColuna(conn, "migracoes", "chave");
+            if (!aplicarCatalogo) {
+                try (var rs = stmt.executeQuery("SELECT 1 FROM migracoes WHERE chave='catalogo_precos_ordem_v1'")) {
+                    aplicarCatalogo = !rs.next();
+                }
+            }
+            if ((instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -123,6 +130,12 @@ public class GerenciadorBanco {
             if (bonus) stmt.execute("ALTER TABLE movimentos ADD COLUMN bonificacao_mil INTEGER NOT NULL DEFAULT 0");
             if (categoria) stmt.execute("ALTER TABLE movimentos ADD COLUMN categoria_compra TEXT");
             if (migrar) Estoque.migrarCatalogo(conn);
+            if (ordem) stmt.execute("ALTER TABLE produtos ADD COLUMN ordem INTEGER NOT NULL DEFAULT 9999");
+            if (aplicarCatalogo) {
+                stmt.execute("CREATE TABLE IF NOT EXISTS migracoes (chave TEXT PRIMARY KEY)");
+                Estoque.precosIniciais(conn);
+                stmt.execute("INSERT INTO migracoes(chave) VALUES('catalogo_precos_ordem_v1')");
+            }
             stmt.execute("CREATE TABLE IF NOT EXISTS acertos_funcionario ("
                     + "id INTEGER PRIMARY KEY AUTOINCREMENT, operacao_id TEXT UNIQUE NOT NULL REFERENCES operacoes(id),"
                     + "dinheiro_centavos INTEGER NOT NULL, pix_centavos INTEGER NOT NULL, moeda_centavos INTEGER NOT NULL,"

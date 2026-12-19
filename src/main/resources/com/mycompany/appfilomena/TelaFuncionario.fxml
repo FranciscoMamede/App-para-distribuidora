@@ -6,7 +6,11 @@
     <TabPane styleClass="funcionarios" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
         <Tab text="Acerto Diário">
             <VBox styleClass="pagina" spacing="10">
-                <Label text="Acerto diário de funcionário" styleClass="cabecalho"/>
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Acerto diário de funcionário" styleClass="cabecalho"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Alterar preços" onAction="#alterarPrecos"/>
+                </HBox>
                 <HBox spacing="16" VBox.vgrow="ALWAYS">
                     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="555" HBox.hgrow="ALWAYS">
                         <VBox spacing="14" styleClass="formulario">
@@ -38,7 +42,7 @@
                                 </GridPane>
                             </VBox>
                             <VBox spacing="12" styleClass="bloco">
-                                <Label text="Conferência de vendas por categoria (R$)" styleClass="forte"/>
+                                <Label text="Conferência de vendas por produto (R$)" styleClass="forte"/>
                                 <Button text="Adicionar produto" onAction="#adicionar"/>
                                 <VBox fx:id="itens" spacing="10"/>
                             </VBox>

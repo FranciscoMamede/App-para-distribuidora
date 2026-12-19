@@ -7,6 +7,7 @@
         <HBox alignment="CENTER_LEFT" spacing="10">
             <Label text="Romaneio de compra" styleClass="cabecalho"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Alterar preços" onAction="#alterarPrecos"/>
             <Button text="Editar produto" onAction="#editar"/>
             <Button text="Adicionar produto" onAction="#adicionar"/>
         </HBox>

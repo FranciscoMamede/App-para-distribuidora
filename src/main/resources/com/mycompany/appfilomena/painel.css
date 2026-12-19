@@ -163,3 +163,7 @@
     -fx-font-weight: bold;
 }
 .context-menu .button.remover-sugestao:hover { -fx-background-color: #ffd8da; }
+
+.pagina .precos { -fx-hgap: 14; -fx-vgap: 8; }
+.pagina .precos .text-field { -fx-alignment: center-right; }
+.pagina .precos .text-field.invalido { -fx-border-color: #b51e37; -fx-background-color: #fff2f2; }
