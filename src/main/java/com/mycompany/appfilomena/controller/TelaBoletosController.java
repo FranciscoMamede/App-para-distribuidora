@@ -8,7 +8,9 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.Priority;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,7 +116,14 @@ public class TelaBoletosController implements Initializable {
     }
 
     private void configurarAutocomplete() {
-        Autocomplete.configurar(txtEstabelecimento, listaNomesCadastrados);
+        Autocomplete.configurar(txtEstabelecimento, listaNomesCadastrados, nome -> {
+            try (Connection conn = GerenciadorBanco.conectar();
+                 PreparedStatement ps = conn.prepareStatement("DELETE FROM estabelecimentos WHERE nome = ? COLLATE BINARY")) {
+                ps.setString(1, nome);
+                ps.executeUpdate();
+                listaNomesCadastrados.remove(nome);
+            }
+        });
     }
 
     private void salvarNomeSeNovo(String nome) throws SQLException {
@@ -224,13 +233,15 @@ public class TelaBoletosController implements Initializable {
 
     private void gravar(Fechamento valores) throws SQLException {
         String sql = "INSERT INTO fechamentos_boletos(data,total_relacao,deposito,pix,cheque,boletos_credito,"
-                + "total_creditos,total_geral) VALUES(?,?,?,?,?,?,?,?)";
+                + "total_creditos,total_geral,hora) VALUES(?,?,?,?,?,?,?,?,?)";
         try (Connection conn = GerenciadorBanco.conectar()) {
             conn.setAutoCommit(false);
             try (PreparedStatement cabecalho = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
                  PreparedStatement item = conn.prepareStatement(
                          "INSERT INTO itens_fechamento_boletos(fechamento_id,estabelecimento,valor) VALUES(?,?,?)")) {
-                cabecalho.setString(1, LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+                LocalDateTime agora = LocalDateTime.now();
+                cabecalho.setString(1, agora.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+                cabecalho.setString(9, agora.format(DateTimeFormatter.ofPattern("HH:mm")));
                 long[] campos = {valores.relacao, valores.deposito, valores.pix, valores.cheque,
                         valores.boletos, valores.creditos, valores.geral};
                 for (int i = 0; i < campos.length; i++) cabecalho.setDouble(i + 2, campos[i] / 100.0);
@@ -257,10 +268,19 @@ final class Autocomplete {
     private boolean selecionando;
 
     static void configurar(TextField campo, List<String> nomes) {
-        new Autocomplete().instalar(campo, nomes);
+        configurar(campo, nomes, null);
     }
 
-    private void instalar(TextField campo, List<String> nomes) {
+    @FunctionalInterface
+    interface Exclusao {
+        void remover(String nome) throws SQLException;
+    }
+
+    static void configurar(TextField campo, List<String> nomes, Exclusao exclusao) {
+        new Autocomplete().instalar(campo, nomes, exclusao);
+    }
+
+    private void instalar(TextField campo, List<String> nomes, Exclusao exclusao) {
         ContextMenu menu = new ContextMenu();
         campo.textProperty().addListener((obs, anterior, texto) -> {
             if (selecionando) return;
@@ -270,7 +290,7 @@ final class Autocomplete {
             String filtro = texto.strip().toLowerCase(Locale.ROOT);
             for (String nome : nomes) {
                 if (nome.equalsIgnoreCase(texto) || !nome.toLowerCase(Locale.ROOT).contains(filtro)) continue;
-                MenuItem item = new MenuItem(nome);
+                MenuItem item = exclusao == null ? new MenuItem(nome) : sugestao(campo, menu, nome, exclusao);
                 item.setOnAction(e -> {
                     menu.hide();
                     selecionando = true;
@@ -285,5 +305,34 @@ final class Autocomplete {
             }
             if (!menu.getItems().isEmpty()) menu.show(campo, javafx.geometry.Side.BOTTOM, 0, 0);
         });
+    }
+
+    private CustomMenuItem sugestao(TextField campo, ContextMenu menu, String nome, Exclusao exclusao) {
+        Label descricao = new Label(nome);
+        Region espaco = new Region();
+        HBox.setHgrow(espaco, Priority.ALWAYS);
+        Button excluir = new Button("×");
+        excluir.setTooltip(new Tooltip("Excluir esta sugestão"));
+        excluir.getStyleClass().add("remover-sugestao");
+        excluir.setFocusTraversable(false);
+        excluir.setMinWidth(Region.USE_PREF_SIZE);
+        HBox linha = new HBox(6, descricao, espaco, excluir);
+        linha.setAlignment(Pos.CENTER_LEFT);
+        linha.setPrefWidth(Math.max(220, campo.getWidth() - 44));
+        CustomMenuItem item = new CustomMenuItem(linha, false);
+        excluir.setOnMouseClicked(event -> event.consume());
+        excluir.setOnAction(event -> {
+            event.consume();
+            try {
+                exclusao.remover(nome);
+                menu.getItems().remove(item);
+                if (menu.getItems().isEmpty()) menu.hide();
+                else menu.getScene().getWindow().sizeToScene();
+            } catch (SQLException ex) {
+                menu.hide();
+                TelaInicialController.erro(ex);
+            }
+        });
+        return item;
     }
 }

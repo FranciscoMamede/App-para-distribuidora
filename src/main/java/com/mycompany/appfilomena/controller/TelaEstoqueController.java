@@ -128,7 +128,7 @@ public class TelaEstoqueController {
     }
 
     @FXML private void historico() {
-        String sql="SELECT o.*,m.produto,m.nome,m.delta,m.unidade,m.preco_centavos,e.id cancelada FROM movimentos m JOIN operacoes o ON o.id=m.operacao "
+        String sql="SELECT o.*,m.produto,m.nome,m.delta,m.bonificacao_mil,m.unidade,m.preco_centavos,e.id cancelada FROM movimentos m JOIN operacoes o ON o.id=m.operacao "
                 +"LEFT JOIN operacoes e ON e.estorna=o.id ORDER BY m.id DESC";
         try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement(); ResultSet r=s.executeQuery(sql)) {
             Dialog<ButtonType> d=new Dialog<>();
@@ -154,11 +154,15 @@ public class TelaEstoqueController {
                 resumo.putIfAbsent(id,new StringBuilder("Operação "+id+"\n"+Objects.toString(r.getString("detalhes"),"")
                         +Objects.toString(r.getString("estorna"),"")+"\n"));
                 resumo.get(id).append(item);
+                long bonus = r.getLong("bonificacao_mil");
+                if (bonus != 0) resumo.get(id).append(" (").append(Estoque.quantidade(Math.abs(n - bonus)))
+                        .append(" comprada + ").append(Estoque.quantidade(Math.abs(bonus))).append(" bonificação)");
                 if (r.getObject("preco_centavos")!=null) {
                     long preco=r.getLong("preco_centavos");
-                    long subtotal=Estoque.subtotal(Math.abs(n),preco);
+                    long subtotal=Estoque.subtotal(Math.abs(n - bonus),preco);
                     resumo.get(id).append(String.format(new Locale("pt","BR"),
-                            " • R$ %.2f por %s • R$ %.2f",preco/100.0,r.getString("unidade"),subtotal/100.0));
+                            " • R$ %,.2f por %s • R$ %,.2f",java.math.BigDecimal.valueOf(preco,2),
+                            r.getString("unidade"),java.math.BigDecimal.valueOf(subtotal,2)));
                 }
                 resumo.get(id).append("\n");
             }

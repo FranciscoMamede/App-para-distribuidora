@@ -31,18 +31,20 @@ public class RelatorioBoletosPdfTest {
     }
 
     @Test public void relatorioComAcentos() throws Exception {
-        String texto = gerar(new DadosFechamentoPdf(2, "20/05/2026", 123456, 20000, 143456,
+        String texto = gerar(new DadosFechamentoPdf(2, "20/05/2026", "18:05", 123456, 20000, 143456,
                 List.of(new Lancamento("DEPÓSITO", 12000), new Lancamento("BOLETOS DE CRÉDITO", 8000),
                         new Lancamento("IGNORAR", 0)),
                 List.of(new Lancamento("AÇAIÃO", 100000), new Lancamento("MERCADINHO", 23456))), 1);
         for (String parte : List.of("DEPÓSITO", "BOLETOS DE CRÉDITO", "AÇAIÃO", "MERCADINHO",
                 "Total estabelecimentos", "1.434,56", "Laticínios")) assertTrue(parte, texto.contains(parte));
+        assertTrue(texto.contains("20/05/2026 às 18:05"));
         assertFalse(texto.contains("IGNORAR"));
     }
 
     @Test public void relatorioVazio() throws Exception {
         String texto = gerar(new DadosFechamentoPdf(3, "01/06/2026", 0, 0, 0, List.of(), List.of()), 1);
         assertTrue(texto.contains("Nenhum crédito lançado neste fechamento."));
+        assertFalse(texto.contains("01/06/2026 às"));
         assertTrue(texto.contains("Nenhum estabelecimento registrado."));
     }
 

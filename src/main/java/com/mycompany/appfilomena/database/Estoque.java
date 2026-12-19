@@ -223,10 +223,47 @@ public final class Estoque {
                 id,delta,produto);
     }
 
+    public static boolean temBonificacao(String categoria) {
+        return "Leite".equalsIgnoreCase(categoria) || "Bebida Láctea".equalsIgnoreCase(categoria);
+    }
+
+    public static long calcularQuantidadeComBonificacao(long pagaMil, String categoria, String unidade) {
+        if (pagaMil < 0) throw new IllegalArgumentException("Quantidade comprada inválida.");
+        validarUnidade(unidade, pagaMil);
+        if (!temBonificacao(categoria)) return pagaMil;
+        int casas = "kg".equals(unidade) || "litro".equals(unidade) ? 3 : 0;
+        return BigDecimal.valueOf(pagaMil, 3).multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(99), casas, RoundingMode.HALF_UP).movePointRight(3).longValueExact();
+    }
+
+    public static String resumoBonificacoes(List<Item> itens) {
+        StringJoiner resumo = new StringJoiner("\n");
+        for (Item i : itens) {
+            if (i.bonificacaoMil > 0) resumo.add(i.produto.getNome() + ": compra " + quantidade(i.mil)
+                    + " + bonificação " + quantidade(i.bonificacaoMil) + " = "
+                    + quantidade(i.mil + i.bonificacaoMil) + " " + i.produto.getUnidade());
+        }
+        return resumo.toString();
+    }
+
     public static final class Item {
         final Produto produto;
-        final long mil, preco;
+        final long mil, preco, bonificacaoMil;
+        final String categoriaCompra;
+
         public Item(Produto produto,long mil,long preco) {
+            this(produto, mil, preco, 0, null);
+        }
+
+        public Item(Produto produto, long mil, long preco, long bonificacaoMil) {
+            this(produto, mil, preco, bonificacaoMil, produto.getCategoria());
+        }
+
+        private Item(Produto produto, long mil, long preco, long bonificacaoMil, String categoriaCompra) {
+            if (calcularQuantidadeComBonificacao(mil, categoriaCompra, produto.getUnidade()) - mil != bonificacaoMil)
+                throw new IllegalArgumentException("Revise a bonificação do produto.");
+            this.bonificacaoMil = bonificacaoMil;
+            this.categoriaCompra = categoriaCompra;
             if (mil<=0 || preco<0) throw new IllegalArgumentException("Revise a quantidade e o preço.");
             validarUnidade(produto.getUnidade(),mil);
             this.produto=produto;
@@ -348,8 +385,11 @@ public final class Estoque {
                 executar(c,"INSERT INTO vendas(data,total) VALUES(?,?)",data,total/100.0);
                 vendaId=ultimo(c);
             }
+            String bonus = resumoBonificacoes(itens);
+            if (venda && !bonus.isEmpty()) throw new SQLException("Bonificação permitida somente em compras.");
+            String historico = bonus.isEmpty() ? detalhes : (Objects.toString(detalhes, "") + "\n" + bonus).strip();
             executar(c,"INSERT INTO operacoes(id,tipo,data,motivo,funcionario,venda,detalhes) VALUES(?,?,?,?,?,?,?)",
-                    id,venda?"Venda":"Compra",data,venda?vendedor.strip():"Romaneio",pessoa,vendaId,detalhes);
+                    id,venda?"Venda":"Compra",data,venda?vendedor.strip():"Romaneio",pessoa,vendaId,historico);
             if (venda && dadosAcerto != null) dadosAcerto.gravar(c, id, total);
             for (Item i:itens) {
                 int produto=i.produto.getId();
@@ -362,9 +402,10 @@ public final class Estoque {
                     throw new SQLException("Estoque insuficiente para "+i.produto.getNome()+". Disponível: "+quantidade(atual.getLong(2)));
                     }
                 }
-                executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos)"
-                        + " SELECT ?,id,nome,unidade,?,? FROM produtos WHERE id=? AND ativo=1 AND unidade=?",
-                        id,venda?-i.mil:i.mil,i.preco,produto,i.produto.getUnidade());
+                executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos,bonificacao_mil,categoria_compra)"
+                        + " SELECT ?,id,nome,unidade,?,?,?,? FROM produtos WHERE id=? AND ativo=1 AND unidade=?",
+                        id,venda?-i.mil:Math.addExact(i.mil,i.bonificacaoMil),i.preco,i.bonificacaoMil,
+                        venda?null:i.categoriaCompra,produto,i.produto.getUnidade());
                 if (venda) executar(c,"INSERT INTO itens_venda(venda_id,produto_id,quantidade,subtotal) VALUES(?,?,?,?)",
                         vendaId,produto,i.mil/1000.0,subtotal(i.mil,i.preco)/100.0);
             }
@@ -375,7 +416,9 @@ public final class Estoque {
     public static void corrigir(String original,int produto,String novo) throws SQLException {
         transacao(c -> {
             String sql="SELECT o.venda,m.*,p.unidade atual,p.ativo,m.delta+coalesce((SELECT sum(x.delta) "
-                    +"FROM movimentos x JOIN operacoes a ON a.id=x.operacao WHERE a.corrige=o.id AND x.produto=m.produto),0) efetivo "
+                    +"FROM movimentos x JOIN operacoes a ON a.id=x.operacao WHERE a.corrige=o.id AND x.produto=m.produto),0) efetivo, "
+                    +"m.bonificacao_mil+coalesce((SELECT sum(x.bonificacao_mil) FROM movimentos x JOIN operacoes a "
+                    +"ON a.id=x.operacao WHERE a.corrige=o.id AND x.produto=m.produto),0) bonus_atual "
                     +"FROM operacoes o JOIN movimentos m ON m.operacao=o.id JOIN produtos p ON p.id=m.produto "
                     +"WHERE o.id=? AND m.produto=? AND o.tipo IN ('Compra','Venda') "
                     +"AND NOT EXISTS(SELECT 1 FROM operacoes WHERE estorna=o.id)";
@@ -390,14 +433,21 @@ public final class Estoque {
                     long preco=r.getLong("preco_centavos");
                     long anterior=r.getLong("efetivo");
                     long alvo=venda==0?numero(novo,3):-converter(numero(novo,2),preco,unidade,r.getString("nome"));
+                    long bonusAlvo = 0;
+                    if (venda == 0) {
+                        // Mantém a regra original mesmo se o cadastro mudar. Compras antigas não tinham bônus.
+                        long paga = alvo;
+                        alvo = calcularQuantidadeComBonificacao(paga, r.getString("categoria_compra"), unidade);
+                        bonusAlvo = alvo - paga;
+                    }
                     validarUnidade(unidade,alvo);
                     if (alvo==anterior) return;
                     if (alvo==0) throw new SQLException("Para cancelar a operação inteira, use Estornar.");
                     String id=UUID.randomUUID().toString();
                     executar(c,"INSERT INTO operacoes(id,tipo,data,motivo,corrige) VALUES(?,'Correção',?,?,?)",
                             id,LocalDateTime.now().toString(),"Operação "+original,original);
-                    executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos) VALUES(?,?,?,?,?,?)",
-                            id,produto,r.getString("nome"),unidade,alvo-anterior,preco);
+                    executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos,bonificacao_mil) VALUES(?,?,?,?,?,?,?)",
+                            id,produto,r.getString("nome"),unidade,alvo-anterior,preco,bonusAlvo-r.getLong("bonus_atual"));
                     if (venda!=0) {
                         executar(c,"UPDATE itens_venda SET quantidade=?,subtotal=? WHERE venda_id=? AND produto_id=?",
                                 -alvo/1000.0,subtotal(-alvo,preco)/100.0,venda,produto);
@@ -421,19 +471,20 @@ public final class Estoque {
                     if (r.next()) throw new SQLException("Produto excluído ou com unidade diferente. Estorno bloqueado.");
                 }
             }
-            executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos)"
-                    + " SELECT ?,m.produto,m.nome,m.unidade,-sum(m.delta),m.preco_centavos FROM movimentos m"
+            executar(c,"INSERT INTO movimentos(operacao,produto,nome,unidade,delta,preco_centavos,bonificacao_mil)"
+                    + " SELECT ?,m.produto,m.nome,m.unidade,-sum(m.delta),m.preco_centavos,-sum(m.bonificacao_mil) FROM movimentos m"
                     + " JOIN operacoes o ON o.id=m.operacao WHERE o.id=? OR o.corrige=? GROUP BY m.produto HAVING sum(m.delta)<>0",
                     id,original,original);
         });
     }
 
     private static long comprasDoMes(Connection c, LocalDate hoje) throws SQLException {
-        String sql = "SELECT m.delta, COALESCE(m.preco_centavos, 0) FROM movimentos m "
+        String sql = "SELECT SUM(m.delta - m.bonificacao_mil), COALESCE(m.preco_centavos, 0) FROM movimentos m "
                 + "JOIN operacoes o ON o.id = m.operacao "
                 + "JOIN operacoes raiz ON raiz.id = COALESCE(o.corrige, o.id) "
                 + "WHERE raiz.tipo = 'Compra' AND date(raiz.data) BETWEEN ? AND ? "
-                + "AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna = raiz.id)";
+                + "AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna = raiz.id) "
+                + "GROUP BY raiz.id, m.produto, m.preco_centavos";
         try (PreparedStatement consulta = c.prepareStatement(sql)) {
             consulta.setString(1, hoje.withDayOfMonth(1).toString());
             consulta.setString(2, hoje.toString());

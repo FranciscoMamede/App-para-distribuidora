@@ -19,6 +19,8 @@ public class EstoqueTest {
              Statement s = c.createStatement()) {
             s.execute("CREATE TABLE produtos(id INTEGER PRIMARY KEY, nome TEXT, preco REAL, eh_por_peso INTEGER)");
             s.execute("INSERT INTO produtos VALUES(91,'Leite',3,0),(92,'Queijo',50,1)");
+            s.execute("CREATE TABLE fechamentos_boletos(id INTEGER PRIMARY KEY, data TEXT, total_geral REAL)");
+            s.execute("INSERT INTO fechamentos_boletos VALUES(1,'20/05/2026',123.45)");
         }
         GerenciadorBanco.inicializarBanco();
         try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
@@ -310,5 +312,60 @@ public class EstoqueTest {
         estornar("protegida");
         assertThrows(SQLException.class, () -> excluirFuncionario("Lia"));
         assertTrue(funcionarios().contains("Lia"));
+    }
+
+    @Test public void migracaoPreservaFechamentoSemHora() throws Exception {
+        GerenciadorBanco.inicializarBanco();
+        try (var arquivos = Files.list(banco.getParent())) {
+            assertEquals(1, arquivos.filter(p -> p.toString().contains("-antes-estoque-")).count());
+        }
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT data, hora, total_geral FROM fechamentos_boletos WHERE id=1")) {
+            assertTrue(r.next());
+            assertEquals("20/05/2026", r.getString("data"));
+            assertNull(r.getString("hora"));
+            assertEquals(12345, r.getBigDecimal("total_geral").movePointRight(2).longValueExact());
+        }
+    }
+
+    @Test public void bonificacaoPorCategoriaEUnidade() {
+        assertTrue(temBonificacao("bebida láctea"));
+        assertTrue(temBonificacao("LEITE"));
+        assertFalse(temBonificacao("Manteiga"));
+        assertFalse(temBonificacao("Outros"));
+        assertEquals(2000000, calcularQuantidadeComBonificacao(1980000, "Bebida Láctea", "embalagem"));
+        assertEquals(1000000, calcularQuantidadeComBonificacao(990000, "Leite", "litro"));
+        assertEquals(101000, calcularQuantidadeComBonificacao(100000, "Bebida Láctea", "embalagem"));
+        assertEquals(101010, calcularQuantidadeComBonificacao(100000, "Leite", "litro"));
+        assertEquals(100000, calcularQuantidadeComBonificacao(100000, "Manteiga", "pote"));
+        assertEquals(100000, calcularQuantidadeComBonificacao(100000, "Outros", "kg"));
+    }
+
+    @Test public void compraBonificadaCorrigidaEEstornada() throws Exception {
+        salvar(null, "Vitamina", "embalagem", 390, 0, "Bebida Láctea", 500, null);
+        Produto p = produtos().stream().filter(x -> x.getNome().equals("Vitamina")).findFirst().orElseThrow();
+        LocalDate hoje = LocalDate.now();
+        long antes = indicadores(hoje)[2];
+        Item item = new Item(p, 1980000, 390, 20000);
+        registrar("bonus", null, List.of(item), "");
+        assertEquals(2000000, produto(p.getId()).getSaldo());
+        assertEquals(antes + 1980 * 390, indicadores(hoje)[2]);
+        assertThrows(SQLException.class, () -> registrar("venda-bonus", "João", List.of(item), ""));
+        salvar(p, "Vitamina", "embalagem", 410, 0, "Outros", 500, null);
+        corrigir("bonus", p.getId(), "990");
+        corrigir("bonus", p.getId(), "990");
+        assertEquals(1000000, produto(p.getId()).getSaldo());
+        assertEquals(antes + 990 * 390, indicadores(hoje)[2]);
+        estornar("bonus");
+        assertEquals(0, produto(p.getId()).getSaldo());
+        assertEquals(antes, indicadores(hoje)[2]);
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();
+             ResultSet r = s.executeQuery("SELECT bonificacao_mil FROM movimentos WHERE produto=" + p.getId() + " ORDER BY id")) {
+            for (long bonus : new long[]{20000, -10000, -10000}) {
+                assertTrue(r.next());
+                assertEquals(bonus, r.getLong(1));
+            }
+            assertFalse(r.next());
+        }
     }
 }

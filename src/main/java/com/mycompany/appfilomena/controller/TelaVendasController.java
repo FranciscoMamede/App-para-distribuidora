@@ -31,6 +31,7 @@ public class TelaVendasController implements Initializable {
 
     private List<Produto> listaProdutos = new ArrayList<>();
     private Map<Integer, TextField> mapaCamposQuantidade = new HashMap<>();
+    private final Map<Integer, Label> avisosBonus = new HashMap<>();
     private Map<Integer, Label> mapaLabelsSubtotal = new HashMap<>(); 
     
     // Formatador para a Tela de Vendas
@@ -103,6 +104,7 @@ public class TelaVendasController implements Initializable {
     private void renderizarLinhasRomaneio() {
         mapaCamposQuantidade.clear();
         mapaLabelsSubtotal.clear();
+        avisosBonus.clear();
         containerLinhasProdutos.getChildren().clear();
         boolean alternarCor = false;
 
@@ -132,7 +134,14 @@ public class TelaVendasController implements Initializable {
             txtQtd.setAlignment(Pos.CENTER);
             txtQtd.getStyleClass().add("quantidade");
 
-            HBox boxQtd = new HBox(txtQtd);
+            Label bonus = new Label();
+            bonus.getStyleClass().add("bonificacao");
+            bonus.setWrapText(true);
+            bonus.visibleProperty().bind(bonus.textProperty().isNotEmpty());
+            bonus.managedProperty().bind(bonus.visibleProperty());
+            avisosBonus.put(produto.getId(), bonus);
+            txtQtd.setMaxWidth(140);
+            VBox boxQtd = new VBox(2, txtQtd, bonus);
             boxQtd.setPrefWidth(180);
             boxQtd.setAlignment(Pos.CENTER);
 
@@ -166,12 +175,20 @@ public class TelaVendasController implements Initializable {
         long total = 0;
         for (Produto p : listaProdutos) {
             String texto = mapaCamposQuantidade.get(p.getId()).getText();
+            Label aviso = avisosBonus.get(p.getId());
+            aviso.setText("");
             long mil = texto.isBlank() ? 0 : Estoque.numero(texto, 3);
             long preco = Math.round(p.getPreco() * 100);
             long valor = Estoque.subtotal(mil, preco);
             mapaLabelsSubtotal.get(p.getId()).setText("R$ " + formatadorMoeda.format(valor / 100.0));
             total = Math.addExact(total, valor);
-            if (mil > 0) itens.add(new Estoque.Item(p, mil, preco));
+            if (mil > 0) {
+                long entrada = Estoque.calcularQuantidadeComBonificacao(mil, p.getCategoria(), p.getUnidade());
+                long bonus = entrada - mil;
+                if (Estoque.temBonificacao(p.getCategoria()))
+                    aviso.setText("+" + Estoque.quantidade(bonus) + " bonif. → " + Estoque.quantidade(entrada) + " no estoque");
+                itens.add(new Estoque.Item(p, mil, preco, bonus));
+            }
         }
         lblTotalVenda.setText("R$ " + formatadorMoeda.format(total / 100.0));
         return itens;
@@ -186,7 +203,10 @@ public class TelaVendasController implements Initializable {
         try {
             List<Estoque.Item> itens = calcular();
             if (itens.isEmpty()) throw new IllegalArgumentException("Informe as quantidades compradas.");
-            if (!TelaInicialController.confirmar("Registrar compra de " + lblTotalVenda.getText() + " e dar entrada no estoque?")) return;
+            String resumo = Estoque.resumoBonificacoes(itens);
+            String pergunta = "Registrar compra de " + lblTotalVenda.getText() + " e dar entrada no estoque?";
+            if (!resumo.isEmpty()) pergunta += "\n\nBonificação de 1% sem custo. Apenas a quantidade digitada será cobrada.\n" + resumo;
+            if (!TelaInicialController.confirmar(pergunta)) return;
             Estoque.registrar(operacao, null, itens, "");
             new Alert(Alert.AlertType.INFORMATION, "Compra registrada e estoque atualizado.").showAndWait();
             TelaInicialController.carregarPagina("TelaVendas");

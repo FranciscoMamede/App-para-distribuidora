@@ -28,11 +28,12 @@ public final class TelaHistoricoBoletosController {
 
     private static final class ResumoFechamento {
         final long id, totalGeral;
-        final String data;
+        final String data, hora;
 
         ResumoFechamento(ResultSet r) throws SQLException {
             id = r.getLong("id");
             data = r.getString("data");
+            hora = r.getString("hora");
             totalGeral = centavos(r, "total_geral");
         }
     }
@@ -61,7 +62,7 @@ public final class TelaHistoricoBoletosController {
                 return;
             }
             data.setText(item.data);
-            codigo.setText("#" + item.id);
+            codigo.setText("#" + item.id + (item.hora == null || item.hora.isBlank() ? "" : " • " + item.hora));
             valor.setText(moeda(item.totalGeral));
             setGraphic(linha);
         }
@@ -76,7 +77,7 @@ public final class TelaHistoricoBoletosController {
         listViewFechamentos.getSelectionModel().selectedItemProperty().addListener((obs, anterior, novo) -> mostrar(novo));
         mostrar(null);
         try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement();
-             ResultSet r = s.executeQuery("SELECT id,data,total_geral FROM fechamentos_boletos ORDER BY id DESC")) {
+             ResultSet r = s.executeQuery("SELECT id,data,hora,total_geral FROM fechamentos_boletos ORDER BY id DESC")) {
             while (r.next()) listViewFechamentos.getItems().add(new ResumoFechamento(r));
         } catch (SQLException | ArithmeticException ex) {
             mensagem.setText("Não foi possível carregar o histórico.");
@@ -97,6 +98,7 @@ public final class TelaHistoricoBoletosController {
             try (ResultSet r = p.executeQuery()) {
                 if (!r.next()) throw new SQLException("Fechamento não encontrado. Reabra o histórico.");
                 String data = r.getString("data");
+                String hora = r.getString("hora");
                 long relacao = centavos(r, "total_relacao");
                 long totalCreditos = centavos(r, "total_creditos");
                 long geral = centavos(r, "total_geral");
@@ -110,7 +112,7 @@ public final class TelaHistoricoBoletosController {
                     String nome = r.getString("estabelecimento");
                     if (nome != null) itens.add(new Lancamento(nome, centavos(r, "valor")));
                 } while (r.next());
-                return new DadosFechamentoPdf(id, data, relacao, totalCreditos, geral, creditos, itens);
+                return new DadosFechamentoPdf(id, data, hora, relacao, totalCreditos, geral, creditos, itens);
             }
         }
     }
@@ -122,7 +124,7 @@ public final class TelaHistoricoBoletosController {
         if (resumo == null) return;
         try {
             DadosFechamentoPdf d = consultar(resumo.id);
-            titulo.setText("Fechamento #" + d.id + " • " + d.dataFechamento);
+            titulo.setText("Fechamento #" + d.id + " • " + d.dataComHora());
             lblResumoRelacao.setText(moeda(d.totalEstabelecimentos));
             lblResumoCreditos.setText(moeda(d.totalCreditos));
             lblResumoGeral.setText(moeda(d.somaGeral));

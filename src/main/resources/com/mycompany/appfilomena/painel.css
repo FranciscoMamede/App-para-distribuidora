@@ -148,3 +148,18 @@
 .pagina .mini-resumo.soma { -fx-background-color: #fff5cd; }
 .pagina .detalhes .linha-financeira { -fx-padding: 10 8; -fx-alignment: center-left; }
 .pagina .detalhes .alternada { -fx-background-color: #f3f6fa; }
+
+.pagina .linha-romaneio .bonificacao {
+    -fx-text-fill: #126748;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.context-menu .button.remover-sugestao {
+    -fx-padding: 1 7;
+    -fx-background-radius: 6;
+    -fx-background-color: #fff5ef;
+    -fx-text-fill: #a31d33;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.context-menu .button.remover-sugestao:hover { -fx-background-color: #ffd8da; }

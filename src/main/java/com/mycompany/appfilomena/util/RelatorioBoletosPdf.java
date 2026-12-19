@@ -34,12 +34,23 @@ public final class RelatorioBoletosPdf {
 
     public static final class DadosFechamentoPdf {
         public final long id, totalEstabelecimentos, totalCreditos, somaGeral;
-        public final String dataFechamento;
+        public final String dataFechamento, hora;
+
+        public String dataComHora() {
+            return dataFechamento + (hora == null || hora.isBlank() ? "" : " às " + hora);
+        }
+
         public final List<Lancamento> creditos, estabelecimentos;
 
         public DadosFechamentoPdf(long id, String data, long totalEstabelecimentos, long totalCreditos,
                                   long somaGeral, List<Lancamento> creditos, List<Lancamento> estabelecimentos) {
+            this(id, data, null, totalEstabelecimentos, totalCreditos, somaGeral, creditos, estabelecimentos);
+        }
+
+        public DadosFechamentoPdf(long id, String data, String hora, long totalEstabelecimentos, long totalCreditos,
+                                  long somaGeral, List<Lancamento> creditos, List<Lancamento> estabelecimentos) {
             this.id = id;
+            this.hora = hora;
             this.dataFechamento = data;
             this.totalEstabelecimentos = totalEstabelecimentos;
             this.totalCreditos = totalCreditos;
@@ -119,7 +130,7 @@ public final class RelatorioBoletosPdf {
         doc.add(new Paragraph(texto("Relatório de Fechamento de Boletos", 20, true, AZUL)));
         String emissao = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         Paragraph info = new Paragraph(texto("Fechamento #" + d.id + "     |     Data do fechamento: "
-                + d.dataFechamento + "     |     Emissão: " + emissao, 10, false, CINZA));
+                + d.dataComHora() + "     |     Emissão: " + emissao, 10, false, CINZA));
         info.setSpacingBefore(14);
         doc.add(info);
     }

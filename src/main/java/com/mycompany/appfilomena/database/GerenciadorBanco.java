@@ -20,6 +20,14 @@ public class GerenciadorBanco {
         }
     }
 
+    private static boolean faltaColuna(Connection c, String tabela, String coluna) throws SQLException {
+        try (var p = c.prepareStatement("SELECT 1 FROM pragma_table_info(?) WHERE name=? COLLATE NOCASE")) {
+            p.setString(1, tabela);
+            p.setString(2, coluna);
+            try (var r = p.executeQuery()) { return !r.next(); }
+        }
+    }
+
     public static void inicializarBanco() {
         String tabelaProdutos = "CREATE TABLE IF NOT EXISTS produtos ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -52,7 +60,7 @@ public class GerenciadorBanco {
         String tabelaFechamentosBoletos = "CREATE TABLE IF NOT EXISTS fechamentos_boletos ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + "data TEXT NOT NULL,"
-                + "total_relacao REAL DEFAULT 0,"
+                + "hora TEXT, total_relacao REAL DEFAULT 0,"
                 + "deposito REAL DEFAULT 0,"
                 + "pix REAL DEFAULT 0,"
                 + "cheque REAL DEFAULT 0,"
@@ -83,7 +91,10 @@ public class GerenciadorBanco {
                     + "AND name IN ('acertos_funcionario','gastos_acerto')")) {
                 criarAcertos = rs.getInt(1) < 2;
             }
-            if ((instalar || migrar || criarAcertos) && new java.io.File(ARQUIVO).length() > 0) {
+            boolean hora = faltaColuna(conn, "fechamentos_boletos", "hora");
+            boolean bonus = faltaColuna(conn, "movimentos", "bonificacao_mil");
+            boolean categoria = faltaColuna(conn, "movimentos", "categoria_compra");
+            if ((instalar || migrar || criarAcertos || hora || bonus || categoria) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -106,7 +117,11 @@ public class GerenciadorBanco {
             try { stmt.execute("ALTER TABLE fechamentos_boletos ADD COLUMN total_creditos REAL DEFAULT 0"); } catch (Exception e) {}
 
 
+            if (hora && faltaColuna(conn, "fechamentos_boletos", "hora"))
+                stmt.execute("ALTER TABLE fechamentos_boletos ADD COLUMN hora TEXT");
             if (instalar) Estoque.instalar(stmt);
+            if (bonus) stmt.execute("ALTER TABLE movimentos ADD COLUMN bonificacao_mil INTEGER NOT NULL DEFAULT 0");
+            if (categoria) stmt.execute("ALTER TABLE movimentos ADD COLUMN categoria_compra TEXT");
             if (migrar) Estoque.migrarCatalogo(conn);
             stmt.execute("CREATE TABLE IF NOT EXISTS acertos_funcionario ("
                     + "id INTEGER PRIMARY KEY AUTOINCREMENT, operacao_id TEXT UNIQUE NOT NULL REFERENCES operacoes(id),"
