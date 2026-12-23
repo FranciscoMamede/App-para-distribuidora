@@ -101,7 +101,14 @@ public class GerenciadorBanco {
                     aplicarCatalogo = !rs.next();
                 }
             }
-            if ((instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
+            boolean adicionarFator = faltaColuna(conn, "produtos", "unidades_por_preco");
+            boolean migrarManteigas = faltaColuna(conn, "migracoes", "chave");
+            if (!migrarManteigas) {
+                try (var rs = stmt.executeQuery("SELECT 1 FROM migracoes WHERE chave='manteigas_preco_kg_v1'")) {
+                    migrarManteigas = !rs.next();
+                }
+            }
+            if ((adicionarFator || migrarManteigas || instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -135,6 +142,12 @@ public class GerenciadorBanco {
                 stmt.execute("CREATE TABLE IF NOT EXISTS migracoes (chave TEXT PRIMARY KEY)");
                 Estoque.precosIniciais(conn);
                 stmt.execute("INSERT INTO migracoes(chave) VALUES('catalogo_precos_ordem_v1')");
+            }
+            if (adicionarFator) stmt.execute("ALTER TABLE produtos ADD COLUMN unidades_por_preco "
+                    + "INTEGER NOT NULL DEFAULT 1 CHECK(unidades_por_preco >= 1)");
+            if (migrarManteigas) {
+                Estoque.migrarManteigas(conn);
+                stmt.execute("INSERT INTO migracoes(chave) VALUES('manteigas_preco_kg_v1')");
             }
             stmt.execute("CREATE TABLE IF NOT EXISTS acertos_funcionario ("
                     + "id INTEGER PRIMARY KEY AUTOINCREMENT, operacao_id TEXT UNIQUE NOT NULL REFERENCES operacoes(id),"

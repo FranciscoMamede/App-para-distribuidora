@@ -30,7 +30,7 @@ final class FormularioProduto {
         if (ajuste) campos.getChildren().addAll(new Label("Novo saldo disponível"),qtd,new Label("Motivo do ajuste"),motivo);
         else {
             campos.getChildren().addAll(new Label("Nome do produto"),produto,new Label("Categoria"),categoria,new Label("Unidade de medida"),un,
-                    new Label("Custo de compra de referência (R$)"),preco,new Label("Preço de venda unitário (R$)"),venda,new Label("Estoque mínimo"),minimo);
+                    new Label("Custo de compra de referência (R$)"),preco,new Label(p != null && p.getUnidadesPorPreco() > 1 ? "Preço de venda por kg (R$)" : "Preço de venda unitário (R$)"),venda,new Label("Estoque mínimo"),minimo);
             if (p==null) campos.getChildren().addAll(new Label("Saldo inicial"),qtd);
         }
         d.getDialogPane().setContent(campos);

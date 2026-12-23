@@ -17,7 +17,20 @@
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button text="Excluir funcionário" styleClass="excluir" onAction="#excluirFuncionario"/>
             </HBox>
-            <TableView fx:id="pessoas" prefHeight="198" styleClass="moldura"/>
+            <TableView fx:id="pessoas" prefHeight="190" styleClass="moldura,financeiro"/>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label text="Resumo por dia da semana" styleClass="valor"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="filtro" prefWidth="235" onAction="#filtrarDias"/>
+            </HBox>
+            <TableView fx:id="dias" prefHeight="298" styleClass="moldura,financeiro"/>
+            <VBox styleClass="totalizacao" spacing="5">
+                <Label fx:id="totalDias" styleClass="forte" wrapText="true"/>
+                <HBox spacing="16">
+                    <Label fx:id="liquidoDias"/>
+                    <Label fx:id="difDias"/>
+                </HBox>
+            </VBox>
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <Label fx:id="titulo" styleClass="forte"/>
                 <Region HBox.hgrow="ALWAYS"/>
@@ -29,15 +42,23 @@
                 <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
                     <Label text="Total da semana" styleClass="forte"/>
                     <Label fx:id="semana" styleClass="valor" wrapText="true"/>
+                    <Label fx:id="difSemana" wrapText="true"/>
                 </VBox>
                 <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
                     <Label text="Total do mês" styleClass="forte"/>
                     <Label fx:id="mes" styleClass="valor" wrapText="true"/>
+                    <Label fx:id="difMes" wrapText="true"/>
                 </VBox>
             </HBox>
             <Label text="Produtos somados • Todos os funcionários" styleClass="forte"/>
             <TableView fx:id="produtos" prefHeight="315" styleClass="moldura"/>
-            <Label fx:id="totais" styleClass="totalizacao,forte" maxWidth="Infinity" alignment="CENTER_RIGHT" wrapText="true"/>
+            <VBox styleClass="totalizacao" alignment="CENTER_RIGHT" spacing="6">
+                <Label fx:id="totais" styleClass="forte" wrapText="true"/>
+                <HBox alignment="CENTER_RIGHT" spacing="18">
+                    <Label fx:id="rodapeSemana"/>
+                    <Label fx:id="rodapeMes"/>
+                </HBox>
+            </VBox>
         </VBox>
     </ScrollPane>
 </VBox>

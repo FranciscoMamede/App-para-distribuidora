@@ -167,3 +167,17 @@
 .pagina .precos { -fx-hgap: 14; -fx-vgap: 8; }
 .pagina .precos .text-field { -fx-alignment: center-right; }
 .pagina .precos .text-field.invalido { -fx-border-color: #b51e37; -fx-background-color: #fff2f2; }
+
+.pagina .label.preco-pote { -fx-font-size: 12px; -fx-text-fill: #126748; -fx-font-weight: bold; }
+.funcionarios .financeiro { -fx-font-size: 12px; }
+.funcionarios .financeiro .column-header { -fx-size: 42; }
+.funcionarios .financeiro .column-header .label { -fx-wrap-text: true; -fx-text-alignment: center; }
+.funcionarios .referencia .table-cell.dia { -fx-background-color: #ffedab; -fx-font-weight: bold; }
+.funcionarios .table-cell.positivo { -fx-text-fill: #126748; -fx-font-weight: bold; }
+.funcionarios .table-cell.negativo { -fx-text-fill: #b51e37; -fx-font-weight: bold; }
+.funcionarios .table-cell.sobra, .funcionarios .label.sobra { -fx-text-fill: #985200; -fx-font-weight: bold; }
+.funcionarios .consolidado { -fx-fixed-cell-size: 44; -fx-font-size: 12px; }
+.funcionarios .consolidado .table-cell, .funcionarios .consolidado .column-header .label {
+    -fx-wrap-text: true;
+}
+.funcionarios .consolidado .column-header { -fx-size: 42; }

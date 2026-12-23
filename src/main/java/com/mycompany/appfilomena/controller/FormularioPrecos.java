@@ -27,11 +27,26 @@ final class FormularioPrecos {
             venda.setPromptText("Sem preço");
         }
 
+        String equivalente() {
+            int fator = produto.getUnidadesPorPreco();
+            String base = "Venda por kg • " + fator + " potes/kg";
+            if (venda.getText().isBlank()) return base;
+            try {
+                long kg = Estoque.numero(venda.getText(), 2);
+                if (kg % fator != 0) return base + " • Revise o preço";
+                return base + " = R$ " + BigDecimal.valueOf(kg / fator, 2).toPlainString().replace('.', ',') + "/pote";
+            } catch (IllegalArgumentException ex) {
+                return base + " • Revise o preço";
+            }
+        }
+
         long ler(TextField campo) {
             campo.getStyleClass().remove("invalido");
             try {
                 if (campo == venda && campo.getText().isBlank()) return 0;
-                return Estoque.numero(campo.getText(), 2);
+                long valor = Estoque.numero(campo.getText(), 2);
+                if (campo == venda) produto.validarPrecoVenda(valor);
+                return valor;
             } catch (IllegalArgumentException ex) {
                 campo.getStyleClass().add("invalido");
                 campo.requestFocus();
@@ -64,7 +79,14 @@ final class FormularioPrecos {
             linhas.add(linha);
             Label nome = new Label(p.getNome() + " • " + p.getUnidade());
             nome.setWrapText(true);
-            grade.addRow(linhas.size(), nome, linha.custo, linha.venda);
+            VBox descricao = new VBox(2, nome);
+            if (p.getUnidadesPorPreco() > 1) {
+                Label detalhe = new Label(linha.equivalente());
+                detalhe.getStyleClass().add("preco-pote");
+                linha.venda.textProperty().addListener((obs, antes, atual) -> detalhe.setText(linha.equivalente()));
+                descricao.getChildren().add(detalhe);
+            }
+            grade.addRow(linhas.size(), descricao, linha.custo, linha.venda);
         }
         ScrollPane rolagem = new ScrollPane(grade);
         rolagem.setFitToWidth(true);

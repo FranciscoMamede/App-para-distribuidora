@@ -1,6 +1,30 @@
 package com.mycompany.appfilomena.model;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 public class Produto {
+    private int unidadesPorPreco = 1;
+
+    public int getUnidadesPorPreco() { return unidadesPorPreco; }
+    public void setUnidadesPorPreco(int unidades) {
+        if (unidades < 1) throw new IllegalArgumentException("Quantidade por preço inválida.");
+        unidadesPorPreco = unidades;
+    }
+
+    public void validarPrecoVenda(long centavos) {
+        if (centavos % unidadesPorPreco != 0)
+            throw new IllegalArgumentException(nome + ": ajuste o preço por kg para que a divisão por "
+                    + unidadesPorPreco + " potes resulte em centavos exatos.");
+    }
+
+    public long precoVendaUnitarioCentavos() {
+        if (venda <= 0) return 0;
+        if (unidadesPorPreco == 1) return venda;
+        return BigDecimal.valueOf(venda).divide(BigDecimal.valueOf(unidadesPorPreco), 0,
+                RoundingMode.HALF_UP).longValueExact();
+    }
+
     private int id;
     private String unidade;
     private long saldo;

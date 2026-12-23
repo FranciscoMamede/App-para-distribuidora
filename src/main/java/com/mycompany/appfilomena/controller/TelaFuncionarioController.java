@@ -83,7 +83,9 @@ public class TelaFuncionarioController implements Initializable {
                 nome.setWrapText(true);
                 Label real=new Label("R$");
                 real.getStyleClass().add("descricao");
-                HBox bloco=new HBox(8,nome,real,linha.valor);
+                VBox descricao = new VBox(2, nome);
+                if (p.getUnidadesPorPreco() > 1) descricao.getChildren().add(linha.detalhe);
+                HBox bloco=new HBox(8,descricao,real,linha.valor);
                 bloco.setAlignment(Pos.CENTER_LEFT);
                 itens.getChildren().add(bloco);
             }
@@ -209,15 +211,47 @@ public class TelaFuncionarioController implements Initializable {
     private class Linha {
         final Produto produto;
         final TextField valor = new TextField();
+        final Label detalhe = new Label();
+
+        long quantidade(long total) {
+            produto.validarPrecoVenda(produto.getVenda());
+            return Estoque.converter(total, produto.getVenda(), produto.getUnidade(),
+                    produto.getNome(), produto.getUnidadesPorPreco());
+        }
+
+        String potes(long mil) {
+            return Estoque.quantidade(mil) + (mil == 1000 ? " pote" : " potes");
+        }
+
+        void atualizarDetalhe() {
+            if (produto.getUnidadesPorPreco() == 1) return;
+            String texto = valor.getTooltip().getText();
+            try {
+                long total = centavos(valor);
+                if (total > 0) texto += " → " + potes(quantidade(total));
+            } catch (IllegalArgumentException ex) {
+                texto += " • Revise o valor";
+            }
+            detalhe.setText(texto);
+        }
 
         Linha(Produto produto) {
             this.produto = produto;
             valor.setId("valor"+produto.getId());
             valor.setPromptText("0,00");
             valor.setPrefWidth(115);
-            valor.setTooltip(new Tooltip(produto.getVenda()==0?"Configure o preço de venda em Alterar preços":
-                    "R$ "+formatadorMoeda.format(BigDecimal.valueOf(produto.getVenda(),2))+" por "+produto.getUnidade()));
-            valor.textProperty().addListener((obs, a, b) -> recalcularAcerto());
+            String preco = "R$ " + formatadorMoeda.format(BigDecimal.valueOf(produto.getVenda(), 2));
+            String unitario = "R$ " + formatadorMoeda.format(BigDecimal.valueOf(produto.precoVendaUnitarioCentavos(), 2));
+            valor.setTooltip(new Tooltip(produto.getVenda() == 0 ? "Configure o preço de venda em Alterar preços" :
+                    produto.getUnidadesPorPreco() > 1 ? preco + "/kg • " + unitario + "/pote" :
+                    preco + " por " + produto.getUnidade()));
+            detalhe.getStyleClass().add("preco-pote");
+            detalhe.setWrapText(true);
+            atualizarDetalhe();
+            valor.textProperty().addListener((obs, a, b) -> {
+                atualizarDetalhe();
+                recalcularAcerto();
+            });
         }
     }
 
@@ -240,12 +274,15 @@ public class TelaFuncionarioController implements Initializable {
             String nome = txtNomeVendedor.getText().strip();
             if (nome.isBlank()) throw new IllegalArgumentException("Informe o funcionário.");
             List<Estoque.Item> venda = new ArrayList<>();
+            StringBuilder baixas = new StringBuilder();
             for (Linha linha:linhas) {
                 long valor=centavos(linha.valor);
                 if (valor==0) continue;
                 Produto p=linha.produto;
-                long mil=Estoque.converter(valor,p.getVenda(),p.getUnidade(),p.getNome());
-                venda.add(new Estoque.Item(p,mil,p.getVenda()));
+                long mil = linha.quantidade(valor);
+                venda.add(new Estoque.Item(p, mil, p.precoVendaUnitarioCentavos()));
+                if (p.getUnidadesPorPreco() > 1)
+                    baixas.append("\n").append(p.getNome()).append(": ").append(linha.potes(mil));
             }
             if (venda.isEmpty()) throw new IllegalArgumentException("Informe o valor vendido por produto.");
             List<Estoque.GastoAcerto> gastos = new ArrayList<>();
@@ -263,7 +300,7 @@ public class TelaFuncionarioController implements Initializable {
                     centavos(txtMoeda), centavos(txtCheque), centavos(txtNotinha), gastos);
             resumo.append("\nDiferença: ").append(lblDiferenca.getText());
             if (!TelaInicialController.confirmar("Registrar venda de " + lblTotalProdutos.getText() + " para " + nome
-                    + " e baixar o estoque?\nDiferença (Líquido − Produtos): " + lblDiferenca.getText())) return;
+                    + " e baixar o estoque?" + baixas + "\nDiferença (Líquido − Produtos): " + lblDiferenca.getText())) return;
             Estoque.registrar(operacao, nome, venda, resumo.toString(), dados);
             new Alert(Alert.AlertType.INFORMATION, "Acerto registrado e estoque atualizado.").showAndWait();
             TelaInicialController.carregarPagina("TelaFuncionario");

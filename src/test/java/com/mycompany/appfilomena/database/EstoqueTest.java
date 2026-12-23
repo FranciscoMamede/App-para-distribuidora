@@ -414,4 +414,88 @@ public class EstoqueTest {
         assertEquals(455, produto(id).getVenda());
         assertEquals(3.75, produto(id).getPreco(), 0.001);
     }
+
+    @Test public void manteigasPorQuilo() throws Exception {
+        GerenciadorBanco.inicializarBanco();
+        var lista = produtos();
+        assertEquals(1, lista.get(0).getUnidadesPorPreco());
+        assertThrows(IllegalArgumentException.class, () -> lista.get(2).validarPrecoVenda(5251));
+        assertThrows(SQLException.class, () -> atualizarPrecos(List.of(new AlteracaoPreco(lista.get(2).getId(), 620, 5251))));
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
+            assertEquals(1, s.executeQuery("SELECT count(*) FROM migracoes WHERE chave='manteigas_preco_kg_v1'").getInt(1));
+        }
+        assertThrows(IllegalArgumentException.class, () -> converter(1500, 5250, "pote", "Manteiga", 5));
+        LocalDate hoje = LocalDate.now();
+        for (int i : new int[]{2, 3}) {
+            Produto p = lista.get(i);
+            int fator = i == 2 ? 5 : 2;
+            long kg = i == 2 ? 5250 : 4600;
+            long unitario = i == 2 ? 1050 : 2300;
+            assertEquals(fator, p.getUnidadesPorPreco());
+            assertEquals(kg, p.getVenda());
+            assertEquals(unitario, p.precoVendaUnitarioCentavos());
+            assertEquals(1000, converter(unitario, kg, "pote", p.getNome(), fator));
+            long mil = converter(kg, kg, "pote", p.getNome(), fator);
+            assertEquals(fator * 1000L, mil);
+            String compra = "potes" + i, venda = "manteiga" + i;
+            registrar(compra, null, List.of(new Item(p, mil, Math.round(p.getPreco() * 100))), "");
+            long[] antes = indicadores(hoje);
+            registrar(venda, "Vera", List.of(new Item(p, mil, unitario)), "");
+            assertEquals(0, produto(p.getId()).getSaldo());
+            var resumo = pessoa(resumoVendas(hoje), "Vera");
+            assertEquals(kg, resumo.semana.centavos);
+            assertEquals(kg, resumo.mes.centavos);
+            assertEquals(0, resumo.semana.diferencaCentavos);
+            long[] depois = indicadores(hoje);
+            for (int k : new int[]{0, 1, 3}) assertEquals(antes[k] + kg, depois[k]);
+            corrigir(venda, p.getId(), i == 2 ? "10,50" : "23,00");
+            assertEquals(mil - 1000, produto(p.getId()).getSaldo());
+            assertEquals(antes[0] + unitario, indicadores(hoje)[0]);
+            estornar(venda);
+            assertEquals(mil, produto(p.getId()).getSaldo());
+            estornar(compra);
+        }
+    }
+
+    @Test public void diferencaPorAcertoEDia() throws Exception {
+        Produto a = novo("Diário A", "pote", 100000);
+        Produto b = novo("Diário B", "pote", 8800);
+        registrar("seg-dia", "Lara", List.of(new Item(a, 2000, 100000), new Item(b, 1000, 8800)), "",
+                new DadosAcerto(200100, 0, 0, 0, 0, List.of(new GastoAcerto("Rota", 12300))));
+        registrar("qua-dia", "Marco", List.of(new Item(b, 1000, 8800)), "",
+                new DadosAcerto(0, 9000, 0, 0, 0, List.of()));
+        LocalDate quarta = LocalDate.of(2032, 12, 22);
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
+            s.executeUpdate("UPDATE operacoes SET data='2032-12-20' WHERE id='seg-dia'");
+            s.executeUpdate("UPDATE operacoes SET data='2032-12-22' WHERE id='qua-dia'");
+        }
+        var resumo = resumoVendas(quarta);
+        var lara = pessoa(resumo, "Lara");
+        assertEquals(-21000, lara.semana.diferencaCentavos);
+        assertEquals(-21000, lara.mes.diferencaCentavos);
+        assertEquals(-20800, resumo.geral.mes.diferencaCentavos);
+        var dias = resumoDiario(quarta, null);
+        assertEquals(7, dias.size());
+        assertEquals("Segunda • 20/12", dias.get(0).rotulo);
+        assertEquals("Domingo • 26/12", dias.get(6).rotulo);
+        assertEquals(1, dias.get(0).acertos);
+        assertEquals(208800, dias.get(0).centavos);
+        assertEquals(200100, dias.get(0).recebidoCentavos);
+        assertEquals(12300, dias.get(0).gastosCentavos);
+        assertEquals(187800, dias.get(0).liquidoCentavos);
+        assertEquals(-21000, dias.get(0).diferencaCentavos);
+        assertEquals(0, dias.get(1).acertos);
+        assertEquals(200, dias.get(2).diferencaCentavos);
+        assertEquals(0, resumoDiario(quarta, "Lara").get(2).acertos);
+        assertEquals(217600, dias.stream().mapToLong(d -> d.centavos).sum());
+        assertEquals(resumo.geral.semana.diferencaCentavos, dias.stream().mapToLong(d -> d.diferencaCentavos).sum());
+        assertEquals(2, produtosDoDia(quarta.minusDays(2), "Lara").size());
+        assertTrue(produtosDoDia(quarta, "Lara").isEmpty());
+        assertEquals("Diário B", produtosDoDia(quarta, null).get(0).nome);
+        corrigir("seg-dia", a.getId(), "1000");
+        assertEquals(79000, resumoDiario(quarta, null).get(0).diferencaCentavos);
+        estornar("seg-dia");
+        assertEquals(200, resumoVendas(quarta).geral.semana.diferencaCentavos);
+        assertEquals(0, resumoDiario(quarta, null).get(0).acertos);
+    }
 }

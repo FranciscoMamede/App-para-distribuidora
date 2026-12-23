@@ -2,6 +2,7 @@ package com.mycompany.appfilomena.database;
 
 import com.mycompany.appfilomena.model.Produto;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.sql.*;
 import java.time.*;
@@ -103,6 +104,21 @@ public final class Estoque {
                 .replaceAll("\\p{M}+", "");
     }
 
+    static void migrarManteigas(Connection c) throws SQLException {
+        Map<String, Integer> fatores = Map.of("manteiga de leite pote 200 g", 5, "manteiga de leite pote 500 g", 2);
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT id,nome FROM produtos");
+             PreparedStatement p = c.prepareStatement("UPDATE produtos SET unidades_por_preco=? WHERE id=?")) {
+            while (r.next()) {
+                Integer fator = fatores.get(nomeCatalogo(r.getString("nome")));
+                if (fator == null) continue;
+                p.setInt(1, fator);
+                p.setInt(2, r.getInt("id"));
+                p.addBatch();
+            }
+            p.executeBatch();
+        }
+    }
+
     static void precosIniciais(Connection c) throws SQLException {
         Map<String, Long> catalogo = new LinkedHashMap<>();
         catalogo.put("Leite Pasteurizado Integral Filomena", 420L);
@@ -147,8 +163,8 @@ public final class Estoque {
     public static void atualizarPrecos(List<AlteracaoPreco> alteracoes) throws SQLException {
         transacao(c -> {
             for (AlteracaoPreco a : alteracoes) {
-                executar(c, "UPDATE produtos SET preco=?, venda_centavos=? WHERE id=? AND ativo=1",
-                        BigDecimal.valueOf(a.custo, 2), a.venda, a.id);
+                executar(c, "UPDATE produtos SET preco=?, venda_centavos=? WHERE id=? AND ativo=1 "
+                        + "AND ? % unidades_por_preco=0", BigDecimal.valueOf(a.custo, 2), a.venda, a.id, a.venda);
             }
         });
     }
@@ -164,13 +180,26 @@ public final class Estoque {
             throw new IllegalArgumentException("Informe uma quantidade inteira (sem vírgula) para o estoque de " + unidade + ".");
     }
 
-    public static long converter(long valor,long preco,String unidade,String nome) {
+    public static long converter(long valor, long preco, String unidade, String nome) {
+        return converter(valor, preco, unidade, nome, 1);
+    }
+
+    public static long converter(long valor, long preco, String unidade, String nome, int fator) {
         if (preco <= 0) throw new IllegalArgumentException("Configure o preço de venda de " + nome + " em Alterar preços.");
+        if (fator < 1 || valor < 0) throw new IllegalArgumentException("Revise o valor e a unidade de " + nome + ".");
+        BigInteger[] divisao = BigInteger.valueOf(valor).multiply(BigInteger.valueOf(fator))
+                .divideAndRemainder(BigInteger.valueOf(preco));
+        if (divisao[1].signum() != 0) {
+            String unitario = BigDecimal.valueOf(preco, 2).divide(BigDecimal.valueOf(fator), 2,
+                    RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+            String kg = fator > 1 ? "R$ " + BigDecimal.valueOf(preco, 2).toPlainString().replace('.', ',') + "/kg = " : "";
+            throw new IllegalArgumentException("Para " + nome + " (" + kg + "R$ " + unitario + " por " + unidade
+                    + "), informe um múltiplo inteiro de R$ " + unitario + ".");
+        }
         try {
-            return BigDecimal.valueOf(valor).divide(BigDecimal.valueOf(preco), 0, RoundingMode.UNNECESSARY)
-                    .movePointRight(3).longValueExact();
+            return Math.multiplyExact(divisao[0].longValueExact(), 1000L);
         } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException(nome + ": o valor deve corresponder a uma quantidade inteira. Confira o preço e o valor vendido.");
+            throw new IllegalArgumentException("Quantidade muito grande para " + nome + ".", ex);
         }
     }
 
@@ -215,6 +244,7 @@ public final class Estoque {
             while (r.next()) {
                 Produto p=new Produto(r.getInt("id"),r.getString("nome"),r.getDouble("preco"),r.getBoolean("eh_por_peso"));
                 p.setUnidade(r.getString("unidade"));
+                p.setUnidadesPorPreco(r.getInt("unidades_por_preco"));
                 p.setSaldo(r.getLong("saldo"));
                 p.configurar(r.getString("categoria"),r.getLong("venda_centavos"),
                         r.getObject("minimo")==null ? null : r.getLong("minimo"));
@@ -233,6 +263,7 @@ public final class Estoque {
                               String categoria,long venda,Long minimo) throws SQLException {
         validarUnidade(unidade,inicial);
         if (minimo != null) validarUnidade(unidade, minimo);
+        if (antigo != null) antigo.validarPrecoVenda(venda);
         String busca=chave(nome);
         if (unidade.isBlank() || preco<0 || inicial<0) throw new IllegalArgumentException("Revise unidade, preço e quantidade.");
         transacao(c -> {
@@ -461,10 +492,13 @@ public final class Estoque {
             if (venda && dadosAcerto != null) dadosAcerto.gravar(c, id, total);
             for (Item i:itens) {
                 int produto=i.produto.getId();
-                try (PreparedStatement consulta=c.prepareStatement("SELECT venda_centavos,saldo FROM saldos WHERE id=?")) {
+                try (PreparedStatement consulta=c.prepareStatement("SELECT venda_centavos,saldo,unidades_por_preco FROM saldos WHERE id=?")) {
                     consulta.setInt(1,produto);
                     try (ResultSet atual=consulta.executeQuery()) {
-                        if (venda && (atual.getLong(1)!=i.preco || i.preco<=0))
+                        if (venda) i.produto.validarPrecoVenda(i.produto.getVenda());
+                        if (venda && (i.preco <= 0 || atual.getLong(1) != i.produto.getVenda()
+                                || atual.getInt(3) != i.produto.getUnidadesPorPreco()
+                                || i.preco != i.produto.precoVendaUnitarioCentavos()))
                             throw new SQLException("Preço de venda ausente ou alterado. Reabra a conferência.");
                         if (venda && atual.getLong(2)<i.mil)
                     throw new SQLException("Estoque insuficiente para "+i.produto.getNome()+". Disponível: "+quantidade(atual.getLong(2)));
@@ -610,16 +644,47 @@ public final class Estoque {
     }
 
     public static final class Periodo {
+        public final LocalDate data;
+        public final String rotulo;
+        public long recebidoCentavos, gastosCentavos, liquidoCentavos, diferencaCentavos;
+
+        private Periodo(LocalDate data) {
+            this.data = data;
+            if (data == null) {
+                rotulo = "";
+            } else {
+                Locale br = Locale.forLanguageTag("pt-BR");
+                String dia = data.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, br).replace("-feira", "");
+                rotulo = dia.substring(0, 1).toUpperCase(br) + dia.substring(1) + " • "
+                        + data.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM", br));
+            }
+        }
+
+        public List<ProdutoVendido> produtosOrdenados() {
+            var lista = new ArrayList<>(produtos.values());
+            lista.sort(Comparator.comparingLong(p -> p.posicao));
+            return lista;
+        }
+
         public long centavos;
         public int acertos;
         public final Map<String, ProdutoVendido> produtos = new LinkedHashMap<>();
         private String ultimaVenda;
 
         // A consulta entrega as linhas de cada venda juntas.
-        private void adicionar(String venda, int produto, String nome, String unidade, long mil, long valor, long posicao) {
+        private void adicionar(String venda, int produto, String nome, String unidade, long mil, long valor, long posicao, ResultSet r) throws SQLException {
             if (!venda.equals(ultimaVenda)) {
                 acertos++;
                 ultimaVenda = venda;
+                recebidoCentavos = Math.addExact(recebidoCentavos, r.getLong("recebido"));
+                gastosCentavos = Math.addExact(gastosCentavos, r.getLong("gastos"));
+                liquidoCentavos = Math.addExact(liquidoCentavos, r.getLong("liquido"));
+                diferencaCentavos = Math.addExact(diferencaCentavos, r.getLong("diferenca"));
+                // Compensa o total original antes de descontar cada item já corrigido.
+                diferencaCentavos = Math.addExact(diferencaCentavos, r.getLong("original"));
+            }
+            if (r.getObject("acerto") != null) {
+                diferencaCentavos = Math.subtractExact(diferencaCentavos, valor);
             }
             centavos = Math.addExact(centavos, valor);
             ProdutoVendido item = produtos.computeIfAbsent(produto + ":" + unidade,
@@ -631,22 +696,43 @@ public final class Estoque {
 
     public static final class ResumoFuncionario {
         public final String nome;
-        public final Periodo semana = new Periodo(), mes = new Periodo();
+        public final Periodo semana = new Periodo(null), mes = new Periodo(null);
+        public final List<Periodo> dias;
 
-        private ResumoFuncionario(String nome) { this.nome = nome; }
+        private ResumoFuncionario(String nome, LocalDate segunda) {
+            this.nome = nome;
+            List<Periodo> semanaCompleta = new ArrayList<>();
+            for (int i = 0; i < 7; i++) semanaCompleta.add(new Periodo(segunda.plusDays(i)));
+            dias = List.copyOf(semanaCompleta);
+        }
     }
 
     public static final class ResumoVendas {
         public final LocalDate segunda, domingo, inicioMes, fimMes;
         public final Map<Integer, ResumoFuncionario> funcionarios = new LinkedHashMap<>();
-        public final ResumoFuncionario geral = new ResumoFuncionario("Total geral");
+        public final ResumoFuncionario geral;
+
+        public ResumoFuncionario filtrar(String nome) {
+            if (nome == null) return geral;
+            return funcionarios.values().stream().filter(f -> f.nome.equalsIgnoreCase(nome)).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Funcionário não encontrado."));
+        }
 
         private ResumoVendas(LocalDate data) {
             segunda = data.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
             domingo = segunda.plusDays(6);
+            geral = new ResumoFuncionario("Total geral", segunda);
             inicioMes = data.withDayOfMonth(1);
             fimMes = data.withDayOfMonth(data.lengthOfMonth());
         }
+    }
+
+    public static List<Periodo> resumoDiario(LocalDate referencia, String funcionario) throws SQLException {
+        return resumoVendas(referencia).filtrar(funcionario).dias;
+    }
+
+    public static List<ProdutoVendido> produtosDoDia(LocalDate dia, String funcionario) throws SQLException {
+        return resumoDiario(dia, funcionario).get(dia.getDayOfWeek().getValue() - 1).produtosOrdenados();
     }
 
     public static ResumoVendas resumoVendas(LocalDate referencia) throws SQLException {
@@ -662,7 +748,11 @@ public final class Estoque {
                 + " WHERE raiz.tipo='Venda' AND date(raiz.data) BETWEEN ? AND ?"
                 + " AND NOT EXISTS (SELECT 1 FROM operacoes e WHERE e.estorna=raiz.id)"
                 + " GROUP BY raiz.id,m.produto,m.unidade,m.preco_centavos HAVING sum(m.delta)<>0)"
-                + " SELECT f.id,f.nome pessoa,i.* FROM funcionarios f LEFT JOIN itens i ON i.funcionario=f.id"
+                + " SELECT f.id,f.nome pessoa,i.*,a.id acerto,coalesce(a.total_recebido_centavos,0) recebido,"
+                + " coalesce(a.total_gastos_centavos,0) gastos,coalesce(a.saldo_liquido_centavos,0) liquido,"
+                + " coalesce(a.diferenca_centavos,0) diferenca,coalesce(a.total_produtos_centavos,0) original"
+                + " FROM funcionarios f LEFT JOIN itens i ON i.funcionario=f.id"
+                + " LEFT JOIN acertos_funcionario a ON a.operacao_id=i.venda"
                 + " ORDER BY f.nome COLLATE NOCASE,f.id,i.venda,i.nome";
         try (Connection c = GerenciadorBanco.conectar(); PreparedStatement p = c.prepareStatement(sql)) {
             p.setString(1, Collections.min(List.of(resumo.segunda, resumo.inicioMes)).toString());
@@ -671,7 +761,7 @@ public final class Estoque {
                 while (r.next()) {
                     String pessoa = r.getString("pessoa");
                     var funcionario = resumo.funcionarios.computeIfAbsent(r.getInt("id"),
-                            id -> new ResumoFuncionario(pessoa));
+                            id -> new ResumoFuncionario(pessoa, resumo.segunda));
                     String venda = r.getString("venda");
                     if (venda == null) continue;
                     LocalDate dia = LocalDate.parse(r.getString("dia"));
@@ -680,10 +770,13 @@ public final class Estoque {
                     int produto = r.getInt("produto");
                     String nome = r.getString("nome"), unidade = r.getString("unidade");
                     for (var destino : List.of(funcionario, resumo.geral)) {
-                        if (!dia.isBefore(resumo.segunda) && !dia.isAfter(resumo.domingo))
-                            destino.semana.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"));
+                        if (!dia.isBefore(resumo.segunda) && !dia.isAfter(resumo.domingo)) {
+                            destino.semana.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"), r);
+                            destino.dias.get(dia.getDayOfWeek().getValue() - 1)
+                                    .adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"), r);
+                        }
                         if (!dia.isBefore(resumo.inicioMes) && !dia.isAfter(resumo.fimMes))
-                            destino.mes.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"));
+                            destino.mes.adicionar(venda, produto, nome, unidade, mil, valor, r.getLong("posicao"), r);
                     }
                 }
             }
