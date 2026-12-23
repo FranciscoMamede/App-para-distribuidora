@@ -28,6 +28,14 @@ public class GerenciadorBanco {
         }
     }
 
+    private static boolean pendente(Connection c, String chave) throws SQLException {
+        if (faltaColuna(c, "migracoes", "chave")) return true;
+        try (var p = c.prepareStatement("SELECT 1 FROM migracoes WHERE chave=?")) {
+            p.setString(1, chave);
+            try (var r = p.executeQuery()) { return !r.next(); }
+        }
+    }
+
     public static void inicializarBanco() {
         String tabelaProdutos = "CREATE TABLE IF NOT EXISTS produtos ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -108,7 +116,12 @@ public class GerenciadorBanco {
                     migrarManteigas = !rs.next();
                 }
             }
-            if ((adicionarFator || migrarManteigas || instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
+            boolean arredondado = faltaColuna(conn, "movimentos", "arredondado");
+            boolean valor = faltaColuna(conn, "movimentos", "valor_centavos");
+            boolean horaAcerto = faltaColuna(conn, "acertos_funcionario", "hora");
+            boolean saldos = pendente(conn, "saldos_inteiros_v1");
+            boolean formula = pendente(conn, "acertos_formula_v1");
+            if ((arredondado || valor || horaAcerto || saldos || formula || adicionarFator || migrarManteigas || instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -158,6 +171,19 @@ public class GerenciadorBanco {
             stmt.execute("CREATE TABLE IF NOT EXISTS gastos_acerto (id INTEGER PRIMARY KEY AUTOINCREMENT,"
                     + "acerto_id INTEGER NOT NULL REFERENCES acertos_funcionario(id), motivo TEXT NOT NULL,"
                     + "valor_centavos INTEGER NOT NULL CHECK(valor_centavos > 0))");
+            if (arredondado) stmt.execute("ALTER TABLE movimentos ADD COLUMN arredondado INTEGER NOT NULL DEFAULT 0");
+            if (valor) stmt.execute("ALTER TABLE movimentos ADD COLUMN valor_centavos INTEGER");
+            if (horaAcerto) stmt.execute("ALTER TABLE acertos_funcionario ADD COLUMN hora TEXT");
+            Estoque.instalarRazaoVendas(stmt);
+            if (saldos) {
+                Estoque.inteirarSaldos(conn);
+                stmt.execute("INSERT INTO migracoes(chave) VALUES('saldos_inteiros_v1')");
+            }
+            if (formula) {
+                stmt.executeUpdate("UPDATE acertos_funcionario SET saldo_liquido_centavos=total_produtos_centavos-total_gastos_centavos,"
+                        + "diferenca_centavos=total_recebido_centavos-(total_produtos_centavos-total_gastos_centavos)");
+                stmt.execute("INSERT INTO migracoes(chave) VALUES('acertos_formula_v1')");
+            }
             conn.commit();
             
             System.out.println("Banco de dados SQLite inicializado e atualizado com sucesso!");

@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 public class Produto {
+    private boolean estoqueArredondado;
+    public boolean isEstoqueArredondado() { return estoqueArredondado; }
+    public void setEstoqueArredondado(boolean valor) { estoqueArredondado = valor; }
+
     private int unidadesPorPreco = 1;
 
     public int getUnidadesPorPreco() { return unidadesPorPreco; }

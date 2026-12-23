@@ -65,6 +65,8 @@ public class TelaEstoqueController {
             @Override protected void updateItem(Long n, boolean vazio) {
                 super.updateItem(n, vazio);
                 setStyle("");
+                setGraphic(null);
+                setTooltip(null);
                 if (vazio || n == null || getTableRow() == null || getTableRow().getItem() == null) {
                     setText(null);
                     return;
@@ -73,7 +75,17 @@ public class TelaEstoqueController {
                 if (coluna == saldo) {
                     Long minimo = getTableRow().getItem().getMinimo();
                     boolean alerta = n <= (minimo == null ? baixo : minimo);
-                    texto += n == 0 ? " • Zerado" : alerta ? " • Baixo" : "";
+                    String aviso = n == 0 ? " • Zerado" : alerta ? " • Baixo" : "";
+                    if (getTableRow().getItem().isEstoqueArredondado()) {
+                        HBox grupo = HistoricoAcertosController.quantidade(texto, true);
+                        if (alerta) grupo.getChildren().add(new Label(aviso));
+                        grupo.getStyleClass().add(n == 0 ? "zerado" : alerta ? "baixo" : "disponivel");
+                        setText(null);
+                        setGraphic(grupo);
+                        setTooltip(new Tooltip("Este saldo contém quantidade arredondada para cima em venda (ex.: 30,1 → 31)."));
+                        return;
+                    }
+                    texto += aviso;
                     destacar(n == 0 ? "#b51e37" : alerta ? "#985200" : "#126748");
                 } else if (coluna == diferenca) {
                     destacar(n < 0 ? "#b51e37" : n == 0 ? "#126748" : "#985200");
@@ -132,13 +144,29 @@ public class TelaEstoqueController {
     }
 
     @FXML private void historico() {
-        String sql="SELECT o.*,m.produto,m.nome,m.delta,m.bonificacao_mil,m.unidade,m.preco_centavos,e.id cancelada FROM movimentos m JOIN operacoes o ON o.id=m.operacao "
-                +"LEFT JOIN operacoes e ON e.estorna=o.id ORDER BY m.id DESC";
+        String sql="SELECT o.*,m.produto,m.nome,m.delta,m.bonificacao_mil,m.unidade,m.preco_centavos,m.arredondado,m.valor_centavos,e.id cancelada FROM lancamentos_estoque m JOIN operacoes o ON o.id=m.operacao "
+                +"LEFT JOIN operacoes e ON e.estorna=o.id ORDER BY m.id DESC,m.evento DESC";
         try (Connection c=GerenciadorBanco.conectar(); Statement s=c.createStatement(); ResultSet r=s.executeQuery(sql)) {
             Dialog<ButtonType> d=new Dialog<>();
             d.setTitle("Movimentações de estoque");
             d.setHeaderText("Selecione uma linha para conferir a operação completa.");
             ListView<String> linhas=new ListView<>();
+            d.getDialogPane().getStylesheets().add(getClass().getResource("/com/mycompany/appfilomena/painel.css").toExternalForm());
+            linhas.setCellFactory(l -> new ListCell<>() {
+                @Override protected void updateItem(String item, boolean vazio) {
+                    super.updateItem(item, vazio);
+                    setGraphic(null);
+                    setText(null);
+                    if (vazio || item == null) return;
+                    int marca = item.indexOf('★');
+                    if (marca < 0) setText(item);
+                    else {
+                        HBox grupo = HistoricoAcertosController.quantidade(item.substring(0, marca), true);
+                        grupo.getChildren().add(new Label(item.substring(marca + 1)));
+                        setGraphic(grupo);
+                    }
+                }
+            });
             List<String> ids=new ArrayList<>();
             Map<String,StringBuilder> resumo=new LinkedHashMap<>();
             List<Integer> produtos=new ArrayList<>();
@@ -149,21 +177,21 @@ public class TelaEstoqueController {
                 long n=r.getLong("delta");
                 ids.add(id);
                 produtos.add(r.getInt("produto"));
-                String item=(n>0?"Entrada":"Saída")+"  "+Estoque.quantidade(Math.abs(n))+" "+r.getString("unidade")+" • "+r.getString("nome");
+                String item=(n>0?"Entrada":n<0?"Saída":"Sem alteração de saldo")+"  "+Estoque.quantidade(Math.abs(n))+(r.getBoolean("arredondado")?"★":"")+" "+r.getString("unidade")+" • "+r.getString("nome");
                 String tipo=r.getString("tipo");
                 boolean estornada=r.getString("cancelada")!=null;
                 rotulos.add(r.getString("nome")+(tipo.equals("Venda")?" • Novo valor vendido (R$)":" • Nova quantidade comprada ("+r.getString("unidade")+")"));
                 if ((tipo.equals("Compra") || tipo.equals("Venda")) && !estornada) ativos.add(id);
-                linhas.getItems().add((n>0?"↑  ":"↓  ")+r.getString("data").substring(0,16).replace('T',' ')+"   "+tipo+" • "+r.getString("motivo")+"   "+item+(estornada?" (estornada)":""));
+                linhas.getItems().add((n>0?"↑  ":n<0?"↓  ":"•  ")+r.getString("data").substring(0,16).replace('T',' ')+"   "+tipo+" • "+r.getString("motivo")+"   "+item+(estornada?" (estornada)":""));
                 resumo.putIfAbsent(id,new StringBuilder("Operação "+id+"\n"+Objects.toString(r.getString("detalhes"),"")
                         +Objects.toString(r.getString("estorna"),"")+"\n"));
-                resumo.get(id).append(item);
+                resumo.get(id).append(item.replace('★','*'));
                 long bonus = r.getLong("bonificacao_mil");
                 if (bonus != 0) resumo.get(id).append(" (").append(Estoque.quantidade(Math.abs(n - bonus)))
                         .append(" comprada + ").append(Estoque.quantidade(Math.abs(bonus))).append(" bonificação)");
                 if (r.getObject("preco_centavos")!=null) {
                     long preco=r.getLong("preco_centavos");
-                    long subtotal=Estoque.subtotal(Math.abs(n - bonus),preco);
+                    long subtotal=r.getObject("valor_centavos") != null ? r.getLong("valor_centavos") : Estoque.subtotal(Math.abs(n - bonus),preco);
                     resumo.get(id).append(String.format(new Locale("pt","BR"),
                             " • R$ %,.2f por %s • R$ %,.2f",java.math.BigDecimal.valueOf(preco,2),
                             r.getString("unidade"),java.math.BigDecimal.valueOf(subtotal,2)));

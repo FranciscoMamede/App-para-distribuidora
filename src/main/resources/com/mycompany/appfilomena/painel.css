@@ -170,7 +170,7 @@
 
 .pagina .label.preco-pote { -fx-font-size: 12px; -fx-text-fill: #126748; -fx-font-weight: bold; }
 .funcionarios .financeiro { -fx-font-size: 12px; }
-.funcionarios .financeiro .column-header { -fx-size: 42; }
+.funcionarios .financeiro .column-header { -fx-size: 64; }
 .funcionarios .financeiro .column-header .label { -fx-wrap-text: true; -fx-text-alignment: center; }
 .funcionarios .referencia .table-cell.dia { -fx-background-color: #ffedab; -fx-font-weight: bold; }
 .funcionarios .table-cell.positivo { -fx-text-fill: #126748; -fx-font-weight: bold; }
@@ -181,3 +181,20 @@
     -fx-wrap-text: true;
 }
 .funcionarios .consolidado .column-header { -fx-size: 42; }
+
+.pagina .label.legenda { -fx-text-fill: #516579; -fx-font-size: 12px; }
+.pagina .mini-acerto {
+    -fx-padding: 8;
+    -fx-background-color: #fff9e7;
+    -fx-background-radius: 8;
+    -fx-border-color: #f0c413;
+    -fx-border-radius: 8;
+}
+.table-cell .zerado .label { -fx-text-fill: #b51e37; }
+.table-cell .baixo .label { -fx-text-fill: #985200; }
+.table-cell .disponivel .label { -fx-text-fill: #126748; }
+.root .label.asterisco, .root .table-cell .label.asterisco {
+    -fx-text-fill: #d99b00;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}

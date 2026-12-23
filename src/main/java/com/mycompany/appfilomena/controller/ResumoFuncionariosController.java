@@ -65,11 +65,11 @@ public final class ResumoFuncionariosController {
         }
         coluna(pessoas, "Funcionário", 164, f -> f.nome, null);
         coluna(pessoas, "Acertos (Sem.)", 101, f -> f.semana.acertos, Object::toString);
-        coluna(pessoas, "Total Semana (R$)", 145, f -> f.semana.centavos, this::reais);
-        dinheiro(pessoas, "Dif. Semana (R$)", 132, f -> f.semana.diferencaCentavos, null);
+        coluna(pessoas, "Venda de produtos (Sem.)", 145, f -> f.semana.centavos, this::reais);
+        dinheiro(pessoas, "Diferença (Sem.)", 132, f -> f.semana.diferencaCentavos, null);
         coluna(pessoas, "Acertos (Mês)", 100, f -> f.mes.acertos, Object::toString);
-        coluna(pessoas, "Total Mês (R$)", 130, f -> f.mes.centavos, this::reais);
-        dinheiro(pessoas, "Dif. Mês (R$)", 128, f -> f.mes.diferencaCentavos, null);
+        coluna(pessoas, "Venda de produtos (Mês)", 130, f -> f.mes.centavos, this::reais);
+        dinheiro(pessoas, "Diferença (Mês)", 128, f -> f.mes.diferencaCentavos, null);
         pessoas.getSelectionModel().selectedItemProperty().addListener((obs, antes, atual) -> {
             detalheDoFiltro = false;
             detalhar();
@@ -77,14 +77,15 @@ public final class ResumoFuncionariosController {
 
         coluna(dias, "Dia", 162, d -> d.rotulo, null);
         coluna(dias, "Acertos", 72, d -> d.acertos, Object::toString);
-        coluna(dias, "Total produtos (R$)", 149, d -> d.centavos, this::reais);
-        dinheiro(dias, "Recebido (R$)", 125, d -> d.recebidoCentavos, "positivo");
-        dinheiro(dias, "Gastos (R$)", 113, d -> d.gastosCentavos, "negativo");
-        coluna(dias, "Saldo líquido (R$)", 139, d -> d.liquidoCentavos, this::reais);
-        dinheiro(dias, "Diferença (R$)", 125, d -> d.diferencaCentavos, null);
+        dinheiro(dias, "Total recebido na rua", 140, d -> d.recebidoCentavos, "positivo");
+        coluna(dias, "Venda de produtos", 130, d -> d.centavos, this::reais);
+        dinheiro(dias, "Gastos", 110, d -> d.gastosCentavos, "negativo");
+        dinheiro(dias, "Produtos − Gastos", 135, d -> d.liquidoCentavos, "liquido");
+        dinheiro(dias, "Diferença\n(Rua − [Prod.\n− Gastos])", 160, d -> d.diferencaCentavos, null);
         dias.getColumns().forEach(col -> col.setSortable(false));
         dias.getColumns().get(0).getStyleClass().add("dia");
         dias.getColumns().get(0).setMinWidth(124);
+        dias.getColumns().get(6).setMinWidth(125);
         dias.setRowFactory(tabela -> {
             TableRow<Periodo> linha = new TableRow<>() {
                 @Override protected void updateItem(Periodo dia, boolean vazio) {
@@ -105,7 +106,7 @@ public final class ResumoFuncionariosController {
 
         coluna(detalhes, "Produto", 300, p -> p.nome, null);
         coluna(detalhes, "Unidade", 120, p -> p.unidade, null);
-        coluna(detalhes, "Qtd. vendida", 180, p -> p.mil, Estoque::quantidade);
+        quantidades(detalhes, "Qtd. vendida", 180, p -> p);
         coluna(detalhes, "Valor (R$)", 180, p -> p.centavos, this::reais);
 
         coluna(produtos, "Produto", 215, k -> item(k).nome, null).setMinWidth(164);
@@ -121,13 +122,24 @@ public final class ResumoFuncionariosController {
 
     private void colunasPeriodo(String nome, Function<ResumoFuncionario, Periodo> obter) {
         Function<String, ProdutoVendido> buscar = chave -> obter.apply(geral).produtos.get(chave);
-        coluna(produtos, "Qtd. " + nome, 112, k -> buscar.apply(k) == null ? 0L : buscar.apply(k).mil,
-                Estoque::quantidade);
+        quantidades(produtos, "Qtd. " + nome, 112, buscar);
         coluna(produtos, "Valor " + nome + " (R$)", 147,
                 k -> buscar.apply(k) == null ? 0L : buscar.apply(k).centavos, this::reais);
     }
 
-    private static String cor(long valor) {
+    private <T> void quantidades(TableView<T> tabela, String titulo, int largura, Function<T, ProdutoVendido> obter) {
+        var qtd = coluna(tabela, titulo, largura, obter, null);
+        qtd.setComparator(Comparator.comparingLong(p -> p == null ? 0 : p.mil));
+        qtd.setCellFactory(c -> new TableCell<T, ProdutoVendido>() {
+            @Override protected void updateItem(ProdutoVendido p, boolean vazio) {
+                super.updateItem(p, vazio);
+                setGraphic(vazio ? null : HistoricoAcertosController.quantidade(
+                        Estoque.quantidade(p == null ? 0 : p.mil), p != null && p.arredondado));
+            }
+        });
+    }
+
+    static String cor(long valor) {
         return valor == 0 ? "positivo" : valor < 0 ? "negativo" : "sobra";
     }
 
@@ -149,7 +161,7 @@ public final class ResumoFuncionariosController {
                     return;
                 }
                 setText(reais(item));
-                getStyleClass().add(estilo == null ? cor(item) : estilo);
+                getStyleClass().add(estilo == null ? cor(item) : "liquido".equals(estilo) ? (item < 0 ? "negativo" : "positivo") : estilo);
             }
         });
     }
@@ -177,7 +189,11 @@ public final class ResumoFuncionariosController {
     }
 
     private String card(Periodo dados) {
-        return reais(dados.centavos) + "  •  " + dados.acertos + (dados.acertos == 1 ? " acerto" : " acertos");
+        return dados.acertos + (dados.acertos == 1 ? " acerto" : " acertos")
+                + "\nTotal recebido na rua: " + reais(dados.recebidoCentavos)
+                + "\nVenda de produtos: " + reais(dados.centavos)
+                + "\nGastos: " + reais(dados.gastosCentavos)
+                + "\nProdutos − Gastos: " + reais(dados.liquidoCentavos);
     }
 
     @FXML private void hoje() {
@@ -212,7 +228,7 @@ public final class ResumoFuncionariosController {
             geral = resumo.geral;
             semana.setText(card(geral.semana));
             mes.setText(card(geral.mes));
-            String rotulo = "Diferença (Líquido − Produtos): ";
+            String rotulo = "Diferença (Rua − [Prod. − Gastos]): ";
             diferenca(difSemana, rotulo, geral.semana);
             diferenca(difMes, rotulo, geral.mes);
             diferenca(rodapeSemana, "Dif. semana: ", geral.semana);
@@ -254,10 +270,10 @@ public final class ResumoFuncionariosController {
         dias.getItems().setAll(f.dias);
         var s = f.semana;
         totalDias.setText("Total da semana • " + s.acertos + (s.acertos == 1 ? " acerto" : " acertos")
-                + "    Produtos: " + reais(s.centavos)
-                + "    Recebido: " + reais(s.recebidoCentavos) + "    Gastos: " + reais(s.gastosCentavos));
-        liquidoDias.setText("Saldo líquido: " + reais(s.liquidoCentavos));
-        diferenca(difDias, "Diferença: ", s);
+                + "    Total recebido na rua: " + reais(s.recebidoCentavos)
+                + "    Venda de produtos: " + reais(s.centavos) + "    Gastos: " + reais(s.gastosCentavos));
+        liquidoDias.setText("Produtos − Gastos: " + reais(s.liquidoCentavos));
+        diferenca(difDias, "Diferença (Rua − [Prod. − Gastos]): ", s);
         if (f != dados.geral) pessoas.getSelectionModel().select(f);
         if (periodo.getSelectionModel().getSelectedIndex() >= 2) {
             detalheDoFiltro = true;

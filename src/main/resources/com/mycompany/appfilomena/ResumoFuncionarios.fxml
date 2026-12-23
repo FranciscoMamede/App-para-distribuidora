@@ -41,12 +41,12 @@
             <HBox spacing="16">
                 <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
                     <Label text="Total da semana" styleClass="forte"/>
-                    <Label fx:id="semana" styleClass="valor" wrapText="true"/>
+                    <Label fx:id="semana" styleClass="descricao" wrapText="true"/>
                     <Label fx:id="difSemana" wrapText="true"/>
                 </VBox>
                 <VBox styleClass="bloco" spacing="5" prefWidth="350" HBox.hgrow="ALWAYS">
                     <Label text="Total do mês" styleClass="forte"/>
-                    <Label fx:id="mes" styleClass="valor" wrapText="true"/>
+                    <Label fx:id="mes" styleClass="descricao" wrapText="true"/>
                     <Label fx:id="difMes" wrapText="true"/>
                 </VBox>
             </HBox>

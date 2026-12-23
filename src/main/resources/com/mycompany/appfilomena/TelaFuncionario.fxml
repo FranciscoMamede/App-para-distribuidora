@@ -63,24 +63,23 @@
                             </VBox>
                         </VBox>
                     </ScrollPane>
-                    <VBox spacing="16" styleClass="bloco" prefWidth="329" minWidth="329">
+                    <VBox spacing="8" styleClass="bloco" prefWidth="329" minWidth="329">
                         <Label text="Resumo do acerto" styleClass="valor"/>
                         <Separator/>
-                        <VBox spacing="4" styleClass="entradas">
-                            <Label text="Venda de produtos"/><Label fx:id="lblTotalProdutos" text="R$ 0,00" styleClass="forte"/>
-                        </VBox>
-                        <VBox spacing="4" styleClass="entradas">
-                            <Label text="Total recebido"/><Label fx:id="lblTotalRecebido" text="R$ 0,00" styleClass="forte"/>
-                        </VBox>
-                        <VBox spacing="4" styleClass="despesas">
-                            <Label text="Gastos"/><Label fx:id="lblTotalGastos" text="R$ 0,00" styleClass="forte"/>
-                        </VBox>
-                        <VBox spacing="4">
-                            <Label text="Saldo líquido" styleClass="entrada"/><Label fx:id="lblLiquido" text="R$ 0,00" styleClass="forte"/>
-                        </VBox>
-                        <VBox spacing="4">
-                            <Label text="Diferença (Líquido − Produtos)"/><Label fx:id="lblDiferenca" text="R$ 0,00" styleClass="forte"/>
-                        </VBox>
+                        <Label text="Total recebido na rua" styleClass="positivo"/>
+                        <Label fx:id="lblTotalRecebido" styleClass="positivo,forte"/>
+                        <Label text="Venda de produtos"/>
+                        <Label fx:id="lblTotalProdutos" styleClass="forte"/>
+                        <Label text="Gastos" styleClass="negativo"/>
+                        <Label fx:id="lblTotalGastos" styleClass="negativo,forte"/>
+                        <Separator/>
+                        <Label text="Produtos − Gastos"/>
+                        <Label text="Valor esperado após gastos" styleClass="legenda"/>
+                        <Label fx:id="lblLiquido" styleClass="forte"/>
+                        <Separator/>
+                        <Label text="Diferença"/>
+                        <Label text="Rua − (Produtos − Gastos)" styleClass="legenda"/>
+                        <Label fx:id="lblDiferenca" styleClass="forte"/>
                         <Region VBox.vgrow="ALWAYS"/>
                         <Button text="Finalizar acerto diário" onAction="#finalizar" maxWidth="Infinity" styleClass="primario"/>
                     </VBox>
@@ -89,6 +88,9 @@
         </Tab>
         <Tab fx:id="abaResumo" text="Resumo Semanal e Mensal">
             <fx:include fx:id="resumo" source="ResumoFuncionarios.fxml"/>
+        </Tab>
+        <Tab fx:id="abaHistorico" text="Histórico de Acertos">
+            <fx:include fx:id="historico" source="HistoricoAcertos.fxml"/>
         </Tab>
     </TabPane>
     <fx:include source="Rodape.fxml"/>
