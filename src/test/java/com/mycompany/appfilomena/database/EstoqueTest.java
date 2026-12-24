@@ -624,4 +624,66 @@ public class EstoqueTest {
         estornar("hist-agora");
         assertFalse(historicoAcertos(hoje).stream().anyMatch(x -> x.operacao.equals("hist-agora")));
     }
+
+    @Test public void historicoComprasConsideraCorrecoesEJanela() throws Exception {
+        LocalDate hoje = LocalDate.now();
+        salvar(null, "Leite do histórico", "litro", 360, 0, "Leite", 420, null);
+        Produto p = produtos().stream().filter(x -> x.getNome().equals("Leite do histórico")).findFirst().orElseThrow();
+        Item item = new Item(p, 1980000, 360, 20000);
+        for (String id : List.of("rom-hoje", "rom-antigo", "rom-estornado"))
+            registrar(id, null, List.of(item), "");
+        estornar("rom-estornado");
+        try (Connection c = GerenciadorBanco.conectar(); Statement s = c.createStatement()) {
+            s.executeUpdate("UPDATE operacoes SET data='" + hoje.minusDays(45) + "' WHERE id='rom-antigo'");
+        }
+        var lista = historicoCompras(hoje);
+        lista.removeIf(h -> !h.id.startsWith("rom-"));
+        assertEquals(1, lista.size());
+        var compra = lista.get(0);
+        assertEquals("rom-hoje", compra.id);
+        assertTrue(compra.hora.matches("[0-9]{2}:[0-9]{2}"));
+        assertEquals(1, compra.itens.size());
+        var i = compra.itens.get(0);
+        assertEquals(p.getId(), i.produtoId);
+        assertEquals(1980000, i.qtdPagaMil);
+        assertEquals(20000, i.bonificacaoMil);
+        assertEquals(2000000, i.qtdEntrouMil);
+        assertEquals(1980 * 360, i.subtotalPagoCentavos);
+        assertEquals(i.subtotalPagoCentavos, compra.totalPagoCentavos);
+        corrigir("rom-hoje", p.getId(), "990");
+        var corrigida = historicoCompras(hoje).stream().filter(h -> h.id.equals("rom-hoje")).findFirst().orElseThrow();
+        assertEquals(990 * 360, corrigida.totalPagoCentavos);
+        assertEquals(10000, corrigida.bonificacaoMil);
+        assertEquals(1000000, corrigida.itens.get(0).qtdEntrouMil);
+        var antiga = historicoCompras(hoje.minusDays(45)).stream().filter(h -> h.id.equals("rom-antigo")).findFirst().orElseThrow();
+        assertNull(antiga.hora);
+        assertEquals(1980 * 360, antiga.totalPagoCentavos);
+        assertEquals(3000000, produto(p.getId()).getSaldo());
+    }
+
+    @Test public void contagemFisicaIndependenteEAtomica() throws Exception {
+        Produto a = novo("Contagem A", "litro", 420);
+        Produto b = novo("Contagem B", "pote", 500);
+        ajustar(a, 32000, "Inicial");
+        ajustar(b, 55000, "Inicial");
+        assertEquals(0, produto(a.getId()).getEstoqueRealMil());
+        atualizarEstoqueReal(List.of(new AlteracaoEstoqueReal(a.getId(), 30000),
+                new AlteracaoEstoqueReal(b.getId(), 55000)));
+        GerenciadorBanco.inicializarBanco();
+        Produto primeiro = produto(a.getId()), segundo = produto(b.getId());
+        assertEquals(32000, primeiro.getSaldo());
+        assertEquals(30000, primeiro.getEstoqueRealMil());
+        assertEquals(-2000, primeiro.getDiferencaMil());
+        assertEquals(55000, segundo.getSaldo());
+        assertEquals(55000, segundo.getEstoqueRealMil());
+        assertEquals(0, segundo.getDiferencaMil());
+        for (long invalido : new long[]{-1000, 1250}) {
+            assertThrows(IllegalArgumentException.class, () -> atualizarEstoqueReal(List.of(
+                    new AlteracaoEstoqueReal(a.getId(), 0), new AlteracaoEstoqueReal(b.getId(), invalido))));
+            assertEquals(30000, produto(a.getId()).getEstoqueRealMil());
+        }
+        assertThrows(SQLException.class, () -> atualizarEstoqueReal(List.of(
+                new AlteracaoEstoqueReal(a.getId(), 0), new AlteracaoEstoqueReal(-1, 1000))));
+        assertEquals(30000, produto(a.getId()).getEstoqueRealMil());
+    }
 }

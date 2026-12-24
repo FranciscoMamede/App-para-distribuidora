@@ -4,9 +4,12 @@
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.TelaEstoqueController" styleClass="aba">
     <Region styleClass="faixa" mouseTransparent="true"/>
     <VBox styleClass="estoque" spacing="10" VBox.vgrow="ALWAYS">
-        <HBox alignment="CENTER_LEFT" spacing="12">
+        <HBox alignment="CENTER_LEFT" spacing="7" styleClass="acoes-estoque">
             <Label text="Estoque" style="-fx-font-size:30px;-fx-font-weight:bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Alterar estoque real" onAction="#alterarEstoqueReal">
+                <tooltip><Tooltip text="Registrar a contagem física (Estoque real) dos produtos."/></tooltip>
+            </Button>
             <Button text="Alterar preços" onAction="#alterarPrecos"/>
             <Button text="Movimentações" onAction="#historico"/>
             <Button text="+ Adicionar produto" styleClass="primario" onAction="#adicionar"/>
@@ -19,14 +22,16 @@
                 <TableColumn fx:id="saldo" text="Estoque esperado" minWidth="145" prefWidth="175"/>
                 <TableColumn fx:id="real" text="Estoque real" minWidth="104" prefWidth="120"/>
                 <TableColumn fx:id="diferenca" text="Diferença" minWidth="93" prefWidth="115"/>
-                <TableColumn fx:id="unidade" text="Unidade" minWidth="78" prefWidth="90"/>
+                <TableColumn fx:id="unidade" text="Unidade" minWidth="96" prefWidth="102"/>
                 <TableColumn fx:id="custo" text="Custo de referência" minWidth="153" prefWidth="165" sortable="false"/>
             </columns>
             <placeholder><Label text="Nenhum produto encontrado"/></placeholder>
         </TableView>
         <HBox alignment="CENTER_LEFT" spacing="12">
             <Button text="Editar" onAction="#editar"/>
-            <Button text="Ajustar estoque" styleClass="primario" onAction="#ajustar"/>
+            <Button text="Ajustar estoque" styleClass="primario" onAction="#ajustar">
+                <tooltip><Tooltip text="Corrigir o saldo do sistema (Estoque esperado) gerando um movimento de ajuste."/></tooltip>
+            </Button>
             <Button text="Excluir" styleClass="excluir" onAction="#excluir"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="aviso"/>

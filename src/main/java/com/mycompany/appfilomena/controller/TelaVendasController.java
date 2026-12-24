@@ -2,6 +2,10 @@ package com.mycompany.appfilomena.controller;
 
 import com.mycompany.appfilomena.database.Estoque;
 import com.mycompany.appfilomena.model.Produto;
+import com.mycompany.appfilomena.database.Estoque.ResumoCompraHistorico;
+import static com.mycompany.appfilomena.controller.HistoricoAcertosController.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.net.URL;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -15,13 +19,8 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ChoiceDialog;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
 
 public class TelaVendasController implements Initializable {
 
@@ -40,6 +39,7 @@ public class TelaVendasController implements Initializable {
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         configurarFormatador();
+        configurarHistorico();
         carregarProdutosDoBanco();
         renderizarLinhasRomaneio();
     }
@@ -219,5 +219,104 @@ public class TelaVendasController implements Initializable {
             new Alert(Alert.AlertType.INFORMATION, "Compra registrada e estoque atualizado.").showAndWait();
             TelaInicialController.carregarPagina("TelaVendas");
         } catch (Exception ex) { TelaInicialController.erro(ex); }
+    }
+
+    @FXML private Tab abaCompras;
+    @FXML private ListView<ResumoCompraHistorico> compras;
+    @FXML private ScrollPane rolagemCompras;
+    @FXML private VBox relatorioCompra;
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private void configurarHistorico() {
+        compras.setPlaceholder(new Label("Nenhuma compra neste período."));
+        compras.setCellFactory(lista -> new ListCell<>() {
+            @Override protected void updateItem(ResumoCompraHistorico compra, boolean vazio) {
+                super.updateItem(compra, vazio);
+                setGraphic(null);
+                if (vazio || compra == null) return;
+                int n = compra.itens.size();
+                VBox info = new VBox(3, texto(DATA.format(compra.data), "forte"),
+                        texto(n + (n == 1 ? " produto" : " produtos"), "descricao"));
+                HBox topo = linha(info, compra.totalPagoCentavos, "forte");
+                Label id = texto("#" + compra.id + (compra.hora == null ? "" : " • " + compra.hora), "identificador");
+                VBox card = new VBox(5, topo, id);
+                card.getStyleClass().add("fechamento");
+                card.prefWidthProperty().bind(lista.widthProperty().subtract(28));
+                card.setMinWidth(0);
+                setGraphic(card);
+            }
+        });
+        compras.getSelectionModel().selectedItemProperty().addListener((o,a,h) -> mostrarCompra(h));
+        abaCompras.setOnSelectionChanged(e -> {
+            if (abaCompras.isSelected()) atualizarCompras();
+        });
+        // A tela também é recriada após finalizar o romaneio.
+        atualizarCompras();
+    }
+
+    private void atualizarCompras() {
+        compras.getItems().clear();
+        mostrarCompra(null);
+        try {
+            compras.getItems().setAll(Estoque.historicoCompras(LocalDate.now()));
+        } catch (java.sql.SQLException | ArithmeticException ex) {
+            TelaInicialController.erro(ex);
+        }
+    }
+
+    private VBox indicador(String titulo, String valor, String estilo) {
+        VBox bloco = new VBox(4, texto(titulo, "legenda"), texto(valor, estilo));
+        bloco.getStyleClass().add("mini-acerto");
+        bloco.setPrefWidth(1);
+        bloco.setMinWidth(0);
+        HBox.setHgrow(bloco, Priority.ALWAYS);
+        return bloco;
+    }
+
+    private void linhaCompra(GridPane grade, int linha, boolean bonus, String... valores) {
+        for (int i = 0; i < valores.length; i++) {
+            String estilo = linha == 0 || i == 5 ? "forte" : i == 2 && bonus ? "positivo" : "descricao";
+            Label campo = texto(valores[i], estilo);
+            campo.setMinWidth(0);
+            campo.setMaxWidth(Double.MAX_VALUE);
+            campo.setAlignment(i == 0 ? Pos.CENTER_LEFT : Pos.CENTER_RIGHT);
+            campo.setTextAlignment(i == 0 ? javafx.scene.text.TextAlignment.LEFT : javafx.scene.text.TextAlignment.RIGHT);
+            grade.add(campo, i, linha);
+        }
+    }
+
+    private void mostrarCompra(ResumoCompraHistorico compra) {
+        var conteudo = relatorioCompra.getChildren();
+        conteudo.clear();
+        rolagemCompras.setVvalue(0);
+        if (compra == null) {
+            conteudo.add(texto("Selecione um romaneio de compra na lista ao lado para visualizar todos os detalhes.", "descricao"));
+            return;
+        }
+        conteudo.add(texto("Romaneio #" + compra.id + " • " + DATA.format(compra.data)
+                + (compra.hora == null ? "" : " às " + compra.hora), "forte"));
+        boolean bonus = compra.bonificacaoMil > 0;
+        conteudo.add(new HBox(6, indicador("Total pago", reais(compra.totalPagoCentavos), "forte"),
+                indicador("Produtos", Integer.toString(compra.itens.size()), "forte"),
+                indicador("Bonificação total", bonus ? "+" + Estoque.quantidade(compra.bonificacaoMil) + " un." : "0",
+                        bonus ? "positivo" : "descricao")));
+        conteudo.add(texto("Produtos comprados", "forte"));
+        GridPane grade = new GridPane();
+        grade.getStyleClass().add("itens-compra");
+        for (int largura : new int[]{25, 15, 11, 15, 15, 19}) {
+            ColumnConstraints coluna = new ColumnConstraints();
+            coluna.setPercentWidth(largura);
+            grade.getColumnConstraints().add(coluna);
+        }
+        linhaCompra(grade, 0, false, "Produto", "Qtd. paga", "Bonif.", "Estoque (+)", "Custo unit.", "Subtotal pago");
+        int indice = 0;
+        for (var item : compra.itens) {
+            linhaCompra(grade, ++indice, item.bonificacaoMil > 0, item.nome,
+                    Estoque.quantidade(item.qtdPagaMil) + " " + item.unidade,
+                    item.bonificacaoMil > 0 ? "+" + Estoque.quantidade(item.bonificacaoMil) : "—",
+                    Estoque.quantidade(item.qtdEntrouMil) + " " + item.unidade,
+                    reais(item.precoUnitarioCentavos), reais(item.subtotalPagoCentavos));
+        }
+        conteudo.addAll(grade, new Separator(), linha(texto("Total geral pago", "forte"), compra.totalPagoCentavos, "forte"));
     }
 }

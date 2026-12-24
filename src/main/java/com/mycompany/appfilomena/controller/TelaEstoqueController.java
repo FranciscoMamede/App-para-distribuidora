@@ -17,8 +17,6 @@ public class TelaEstoqueController {
     @FXML private TableView<Produto> tabela;
     @FXML private TableColumn<Produto,String> nome,unidade,custo;
     @FXML private TableColumn<Produto,Long> saldo, real, diferenca;
-    // A contagem física será informada em uma etapa futura.
-    private static final long ESTOQUE_REAL = 0L;
     @FXML private TableColumn<Produto,Produto> foto;
     @FXML private TextField busca;
     @FXML private Label aviso;
@@ -41,8 +39,8 @@ public class TelaEstoqueController {
                 setGraphic(vazio?null:caixa);
             }
         });
-        real.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(ESTOQUE_REAL));
-        diferenca.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(ESTOQUE_REAL - v.getValue().getSaldo()));
+        real.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(v.getValue().getEstoqueRealMil()));
+        diferenca.setCellValueFactory(v -> new ReadOnlyObjectWrapper<>(v.getValue().getDiferencaMil()));
         for (var coluna : List.of(saldo, real, diferenca)) coluna.setCellFactory(this::celulaQuantidade);
         nome.setCellFactory(col -> new TableCell<Produto,String>() {
             { setWrapText(true); }
@@ -121,6 +119,11 @@ public class TelaEstoqueController {
         Produto p=selecionado();
         if (p!=null) formulario(p,false);
     }
+    @FXML private void alterarEstoqueReal() {
+        if (FormularioEstoqueReal.abrir(tabela.getSelectionModel().getSelectedItem()))
+            carregar("Contagem física salva.");
+    }
+
     @FXML private void ajustar() {
         Produto p=selecionado();
         if (p!=null) formulario(p,true);

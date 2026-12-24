@@ -300,6 +300,7 @@ public final class Estoque {
                 p.setUnidade(r.getString("unidade"));
                 p.setUnidadesPorPreco(r.getInt("unidades_por_preco"));
                 p.setSaldo(r.getLong("saldo"));
+                p.setEstoqueRealMil(r.getLong("estoque_real_mil"));
                 p.setEstoqueArredondado(r.getBoolean("alerta"));
                 p.configurar(r.getString("categoria"),r.getLong("venda_centavos"),
                         r.getObject("minimo")==null ? null : r.getLong("minimo"));
@@ -345,6 +346,27 @@ public final class Estoque {
         if (p.getSaldo()!=0) throw new SQLException("Ajuste o saldo para zero antes de excluir.");
         transacao(c -> executar(c,"UPDATE produtos SET ativo=0 WHERE id=? AND ativo=1 AND (SELECT saldo FROM saldos WHERE id=?)=0",
                 p.getId(),p.getId()));
+    }
+
+    public static final class AlteracaoEstoqueReal {
+        public final int produtoId;
+        public final long estoqueRealMil;
+
+        public AlteracaoEstoqueReal(int produtoId, long estoqueRealMil) {
+            this.produtoId = produtoId;
+            this.estoqueRealMil = estoqueRealMil;
+        }
+    }
+
+    public static void atualizarEstoqueReal(List<AlteracaoEstoqueReal> alteracoes) throws SQLException {
+        transacao(c -> {
+            for (var a : alteracoes) {
+                if (a.estoqueRealMil < 0 || a.estoqueRealMil % 1000 != 0)
+                    throw new IllegalArgumentException("O estoque real deve ser um inteiro positivo ou zero.");
+                executar(c, "UPDATE produtos SET estoque_real_mil=? WHERE id=? AND ativo=1",
+                        a.estoqueRealMil, a.produtoId);
+            }
+        });
     }
 
     public static void ajustar(Produto p,long saldo,String motivo) throws SQLException {
@@ -695,6 +717,71 @@ public final class Estoque {
                     + " JOIN operacoes o ON o.id=m.operacao WHERE o.id=? OR o.corrige=? GROUP BY m.produto HAVING sum(m.delta)<>0",
                     id,original,original);
         });
+    }
+
+    public static final class ItemCompraHistorico {
+        public final int produtoId;
+        public final String nome, unidade;
+        public final long qtdEntrouMil, bonificacaoMil, qtdPagaMil, precoUnitarioCentavos, subtotalPagoCentavos;
+
+        private ItemCompraHistorico(ResultSet r) throws SQLException {
+            produtoId = r.getInt("produto");
+            nome = r.getString("nome");
+            unidade = r.getString("unidade");
+            qtdEntrouMil = r.getLong("entrada");
+            bonificacaoMil = r.getLong("bonus");
+            qtdPagaMil = Math.subtractExact(qtdEntrouMil, bonificacaoMil);
+            precoUnitarioCentavos = r.getLong("preco_centavos");
+            subtotalPagoCentavos = subtotal(qtdPagaMil, precoUnitarioCentavos);
+        }
+    }
+
+    public static final class ResumoCompraHistorico {
+        public final String id, hora;
+        public final LocalDate data;
+        public final List<ItemCompraHistorico> itens = new ArrayList<>();
+        public long totalPagoCentavos, bonificacaoMil;
+
+        private ResumoCompraHistorico(ResultSet r) throws SQLException {
+            id = r.getString("id");
+            data = LocalDate.parse(r.getString("dia"));
+            hora = r.getString("hora");
+        }
+
+        private void adicionar(ItemCompraHistorico item) {
+            itens.add(item);
+            totalPagoCentavos = Math.addExact(totalPagoCentavos, item.subtotalPagoCentavos);
+            bonificacaoMil = Math.addExact(bonificacaoMil, item.bonificacaoMil);
+        }
+    }
+
+    public static List<ResumoCompraHistorico> historicoCompras(LocalDate hoje) throws SQLException {
+        // operacoes.data já guarda o horário local ISO. Datas antigas sem hora não devem mostrar 00:00.
+        String sql = "SELECT raiz.id, date(raiz.data) dia, CASE WHEN length(raiz.data)>=16 "
+                + "THEN strftime('%H:%M',raiz.data) END hora, m.produto,m.nome,m.unidade,m.preco_centavos,"
+                + " sum(m.delta) entrada,sum(m.bonificacao_mil) bonus FROM movimentos m"
+                + " JOIN operacoes o ON o.id=m.operacao JOIN operacoes raiz ON raiz.id=coalesce(o.corrige,o.id)"
+                + " LEFT JOIN produtos p ON p.id=m.produto WHERE raiz.tipo='Compra'"
+                + " AND date(raiz.data) BETWEEN ? AND ?"
+                + " AND NOT EXISTS(SELECT 1 FROM operacoes e WHERE e.estorna=raiz.id)"
+                + " GROUP BY raiz.id,m.produto HAVING sum(m.delta)<>0"
+                + " ORDER BY dia DESC,raiz.id DESC,coalesce(p.ordem,9999),m.nome COLLATE NOCASE";
+        List<ResumoCompraHistorico> lista = new ArrayList<>();
+        try (Connection c = GerenciadorBanco.conectar(); PreparedStatement p = c.prepareStatement(sql)) {
+            p.setString(1, hoje.minusMonths(1).toString());
+            p.setString(2, hoje.toString());
+            try (ResultSet r = p.executeQuery()) {
+                ResumoCompraHistorico compra = null;
+                while (r.next()) {
+                    if (compra == null || !compra.id.equals(r.getString("id"))) {
+                        compra = new ResumoCompraHistorico(r);
+                        lista.add(compra);
+                    }
+                    compra.adicionar(new ItemCompraHistorico(r));
+                }
+            }
+        }
+        return lista;
     }
 
     private static long comprasDoMes(Connection c, LocalDate hoje) throws SQLException {

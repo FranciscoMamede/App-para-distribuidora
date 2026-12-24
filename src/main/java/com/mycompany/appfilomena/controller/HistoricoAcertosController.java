@@ -21,11 +21,11 @@ public final class HistoricoAcertosController {
     @FXML private ScrollPane rolagem;
     private List<ResumoAcertoHistorico> todos = List.of();
 
-    private static String reais(long valor) {
+    static String reais(long valor) {
         return String.format(Locale.forLanguageTag("pt-BR"), "R$ %,.2f", BigDecimal.valueOf(valor, 2));
     }
 
-    private static Label texto(String valor, String estilo) {
+    static Label texto(String valor, String estilo) {
         Label l = new Label(valor);
         l.getStyleClass().add(estilo);
         l.setWrapText(true);
@@ -39,7 +39,7 @@ public final class HistoricoAcertosController {
         return caixa;
     }
 
-    private static HBox linha(Region descricao, long valor, String estilo) {
+    static HBox linha(Region descricao, long valor, String estilo) {
         HBox.setHgrow(descricao, Priority.ALWAYS);
         descricao.setMaxWidth(Double.MAX_VALUE);
         Label total = texto(reais(valor), estilo);

@@ -32,6 +32,12 @@ public class Produto {
     private int id;
     private String unidade;
     private long saldo;
+    private long estoqueRealMil;
+
+    public long getEstoqueRealMil() { return estoqueRealMil; }
+    public void setEstoqueRealMil(long valor) { estoqueRealMil = valor; }
+    public long getDiferencaMil() { return estoqueRealMil - saldo; }
+
     private String categoria;
     private long venda;
     private Long minimo;

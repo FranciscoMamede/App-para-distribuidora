@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.HistoricoAcertosController" styleClass="pagina" spacing="10">
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.appfilomena.controller.HistoricoAcertosController" minWidth="0" styleClass="pagina" spacing="10">
     <Label text="Exibindo relatórios salvos nos últimos 30 dias (1 mês)." styleClass="legenda"/>
-    <HBox spacing="12" VBox.vgrow="ALWAYS">
-        <VBox styleClass="bloco,arquivo" spacing="10" prefWidth="310" minWidth="285">
+    <HBox minWidth="0" spacing="12" VBox.vgrow="ALWAYS">
+        <VBox styleClass="bloco,arquivo" spacing="10" prefWidth="310" minWidth="235">
             <ComboBox fx:id="funcionario" maxWidth="Infinity" onAction="#filtrar"/>
-            <ListView fx:id="listaAcertos" VBox.vgrow="ALWAYS"/>
+            <ListView minWidth="0" fx:id="listaAcertos" VBox.vgrow="ALWAYS"/>
         </VBox>
         <ScrollPane fx:id="rolagem" fitToWidth="true" HBox.hgrow="ALWAYS" minWidth="0">
-            <VBox fx:id="relatorio" styleClass="bloco" spacing="10"/>
+            <VBox fx:id="relatorio" minWidth="0" styleClass="bloco" spacing="10"/>
         </ScrollPane>
     </HBox>
 </VBox>

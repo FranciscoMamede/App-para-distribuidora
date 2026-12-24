@@ -116,12 +116,13 @@ public class GerenciadorBanco {
                     migrarManteigas = !rs.next();
                 }
             }
+            boolean estoqueReal = faltaColuna(conn, "produtos", "estoque_real_mil");
             boolean arredondado = faltaColuna(conn, "movimentos", "arredondado");
             boolean valor = faltaColuna(conn, "movimentos", "valor_centavos");
             boolean horaAcerto = faltaColuna(conn, "acertos_funcionario", "hora");
             boolean saldos = pendente(conn, "saldos_inteiros_v1");
             boolean formula = pendente(conn, "acertos_formula_v1");
-            if ((arredondado || valor || horaAcerto || saldos || formula || adicionarFator || migrarManteigas || instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
+            if ((estoqueReal || arredondado || valor || horaAcerto || saldos || formula || adicionarFator || migrarManteigas || instalar || migrar || criarAcertos || hora || bonus || categoria || ordem || aplicarCatalogo) && new java.io.File(ARQUIVO).length() > 0) {
                 try (var backup = conn.prepareStatement("VACUUM INTO ?")) {
                     backup.setString(1, ARQUIVO + "-antes-estoque-" + java.util.UUID.randomUUID() + ".db");
                     backup.execute();
@@ -129,6 +130,8 @@ public class GerenciadorBanco {
             }
             conn.setAutoCommit(false);
             stmt.execute(tabelaProdutos);
+            if (estoqueReal) stmt.execute("ALTER TABLE produtos ADD COLUMN estoque_real_mil INTEGER NOT NULL DEFAULT 0 "
+                    + "CHECK(estoque_real_mil >= 0 AND estoque_real_mil % 1000 = 0)");
             stmt.execute(tabelaVendas);
             stmt.execute(tabelaItensVenda);
             stmt.execute(tabelaEstabelecimentos);

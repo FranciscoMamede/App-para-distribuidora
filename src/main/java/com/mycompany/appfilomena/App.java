@@ -6,6 +6,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.stage.Window;
+import javafx.collections.ListChangeListener;
+import javafx.scene.control.DialogPane;
 import javafx.stage.Screen;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -18,6 +21,18 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
+        // Os diálogos têm cenas próprias e não herdam a folha de estilos da janela principal.
+        String painel = App.class.getResource("painel.css").toExternalForm();
+        Window.getWindows().addListener((ListChangeListener<Window>) mudanca -> {
+            while (mudanca.next()) {
+                for (Window janela : mudanca.getAddedSubList()) {
+                    if (janela.getScene() == null) continue;
+                    Parent raiz = janela.getScene().getRoot();
+                    if (raiz instanceof DialogPane && !raiz.getStylesheets().contains(painel))
+                        raiz.getStylesheets().add(painel);
+                }
+            }
+        });
         try {
             GerenciadorBanco.inicializarBanco();
         } catch (IllegalStateException ex) {
